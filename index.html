@@ -146,6 +146,28 @@
       background: linear-gradient(180deg, rgba(217, 119, 6, 0.22) 0%, rgba(30, 41, 59, 0.96) 100%);
       border: 1px solid rgba(217, 119, 6, 0.45);
     }
+
+    .podium-step {
+      position: relative;
+      border-radius: 18px 18px 12px 12px;
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      text-align: center;
+      overflow: hidden;
+    }
+    .podium-step::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 4px;
+      opacity: 0.9;
+    }
+    .podium-gold.podium-step::before { background: linear-gradient(90deg, #facc15, #f97316); }
+    .podium-silver.podium-step::before { background: linear-gradient(90deg, #cbd5e1, #94a3b8); }
+    .podium-bronze.podium-step::before { background: linear-gradient(90deg, #d97706, #fbbf24); }
   </style>
 </head>
 <body>
@@ -189,7 +211,6 @@
       <button type="button" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 transition" data-tab="asistencia">📋 Asistencia</button>
       <button type="button" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 transition" data-tab="top5">🏆 Top 5 Mensual</button>
       <button type="button" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 transition" data-tab="fisico">💪 Entrenamiento Físico</button>
-      <button type="button" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 transition" data-tab="convocatoria">📣 Convocatoria</button>
       <button type="button" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 transition" data-tab="partidos">⚽ Partidos</button>
       <button type="button" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 transition" data-tab="mensajes">💬 Mensajes Privados</button>
       <button type="button" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 transition" data-tab="plantel">👥 Plantel</button>
@@ -220,7 +241,7 @@
     <div class="flex justify-end gap-2">
       <button type="button" class="px-4 py-2 rounded-xl text-xs font-bold accent-bg text-white transition" onclick="submitClubGate()">Entrar a la App</button>
     </div>
-    <p class="text-[11px] text-slate-400 mt-4 pt-3 border-t border-slate-700">
+    <p id="gateHintText" class="text-[11px] text-slate-400 mt-4 pt-3 border-t border-slate-700">
       Clave general por defecto: <b class="text-slate-200">club2026</b>
     </p>
   </div>
@@ -275,6 +296,7 @@
   const STORAGE_KEY = 'handball_club_app_v5';
   const GATE_SESSION_KEY = 'handball_club_gate_ok_v5';
   const COACH_ONLY_TABS = new Set(['alertas', 'personalizar']);
+  const REMOVED_TABS = new Set(['convocatoria']);
 
   const STATUS_META = {
     P:  { label: 'Presente',  short: 'P',  weight: 1,    badgeClass: 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' },
@@ -296,9 +318,24 @@
     d.setDate(d.getDate() + n);
     return d.toISOString().slice(0, 10);
   }
-
+  function getWeekKeyISO(dateStr) {
+    const base = dateStr ? new Date(dateStr + 'T12:00:00') : new Date();
+    if (Number.isNaN(base.getTime())) return '';
+    const day = base.getDay() || 7;
+    const monday = new Date(base);
+    monday.setDate(base.getDate() - day + 1);
+    return monday.toISOString().slice(0, 10);
+  }
+  function getWeekLabel(weekStartStr) {
+    if (!weekStartStr) return '-';
+    const start = new Date(weekStartStr + 'T12:00:00');
+    const end = new Date(start);
+    end.setDate(start.getDate() + 6);
+    return `${start.toISOString().slice(5, 10)} al ${end.toISOString().slice(5, 10)}`;
+  }
   function showToast(msg, icon = '✅') {
     const t = document.getElementById('toast');
+    if (!t) return;
     document.getElementById('toastIcon').textContent = icon;
     document.getElementById('toastMsg').textContent = msg;
     t.classList.remove('hidden');
@@ -330,10 +367,26 @@
     settings: {
       clubName: 'Handball Club',
       subtitle: 'Garra, equipo y compromiso en cada entrenamiento',
-      welcome: '¡Bienvenidas! Seleccioná tu categoría arriba para ver asistencias, el Top 5 mensual, convocatorias, partidos y cargar tu Gym.',
+      welcome: '¡Bienvenidas! Seleccioná tu categoría arriba para ver asistencias, el Top 5 mensual, partidos y cargar tu Gym.',
+      gateTitle: 'Acceso del Club',
+      gateSubtitle: 'Exclusivo para jugadoras y cuerpo técnico',
+      gateDescription: 'Ingresá la contraseña general del club para ver asistencias, partidos y cargar tu Gym.',
+      gateHint: 'Clave general por defecto: club2026',
+      coachBtnText: '🔐 Modo Entrenador',
+      coachExitText: '🔓 Salir',
+      lockBtnText: '🔒 Bloquear',
       accentColor: '#f97316',
+      bgColor: '#0f172a',
+      cardColor: '#1e293b',
+      textColor: '#f8fafc',
       bgUrl: '',
+      bgOverlayOpacity: 0.88,
+      bgSize: 'cover',
+      bgRepeat: 'no-repeat',
       logoUrl: '',
+      logoEmoji: '🤾‍♀️',
+      logoShape: 'rounded-xl',
+      logoScale: 'normal',
       coachEmail: 'entrenador@handballclub.com',
       clubAccessKey: 'club2026'
     },
@@ -385,6 +438,46 @@
   let selectedDate = todayISO();
   let selectedMonth = currentMonthISO();
   let editingGymId = null;
+
+  const RPE_LABELS = {
+    1: 'Nada intenso / Muy suave',
+    2: 'Muy leve',
+    3: 'Leve / Suave',
+    4: 'Algo moderado',
+    5: 'Moderado',
+    6: 'Un poco duro',
+    7: 'Intenso / Duro',
+    8: 'Muy intenso',
+    9: 'Extremadamente intenso',
+    10: 'Súper intenso / Máximo'
+  };
+
+  function getRpeBadge(rpe, attended = true) {
+    if (attended === false) return `<span class="text-[11px] text-slate-500">—</span>`;
+    if (rpe === null || rpe === undefined || rpe === '') return `<span class="text-[11px] text-slate-400">Sin RPE</span>`;
+    const n = Number(rpe);
+    let cls = 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+    if (n >= 9) cls = 'bg-rose-500/20 text-rose-300 border border-rose-400/40';
+    else if (n >= 7) cls = 'bg-orange-500/20 text-orange-300 border border-orange-400/40';
+    else if (n >= 4) cls = 'bg-amber-500/20 text-amber-300 border border-amber-400/40';
+    return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${cls}" title="${RPE_LABELS[n] || ''}">RPE ${n}/10</span>`;
+  }
+
+  function updateRpeLabel(sliderId, labelId) {
+    const el = document.getElementById(sliderId);
+    const lbl = document.getElementById(labelId);
+    if (!el || !lbl) return;
+    const v = Number(el.value);
+    lbl.textContent = `${v}/10 (${v * 10}%) — ${RPE_LABELS[v] || ''}`;
+  }
+
+  function toggleRpeVisibility(selectId, wrapperId) {
+    const sel = document.getElementById(selectId);
+    const wrap = document.getElementById(wrapperId);
+    if (!sel || !wrap) return;
+    wrap.style.opacity = sel.value === 'true' ? '1' : '0.45';
+    wrap.style.pointerEvents = sel.value === 'true' ? 'auto' : 'none';
+  }
 
   let supabaseClient = null;
   let saveDebounceTimer = null;
@@ -574,46 +667,86 @@
     const s = state.settings || {};
     const cat = getCat();
     document.documentElement.style.setProperty('--accent', s.accentColor || '#f97316');
+    document.documentElement.style.setProperty('--bg-color', s.bgColor || '#0f172a');
+    document.documentElement.style.setProperty('--card-bg', s.cardColor || '#1e293b');
+    document.documentElement.style.setProperty('--text-main', s.textColor || '#f8fafc');
+    document.body.style.color = s.textColor || '#f8fafc';
+
     document.getElementById('clubTitle').textContent = s.clubName || 'Handball Club';
     document.getElementById('clubSubtitle').textContent = s.subtitle || '';
     document.getElementById('welcomeBanner').textContent = s.welcome || '';
+
+    const gateTitleEl = document.getElementById('gateTitle');
+    const gateSubEl = document.getElementById('gateSubtitle');
+    const gateDescEl = document.getElementById('gateDescription');
+    const gateHintEl = document.getElementById('gateHintText');
+    if (gateTitleEl && s.gateTitle) gateTitleEl.textContent = s.gateTitle;
+    if (gateSubEl && s.gateSubtitle) gateSubEl.textContent = s.gateSubtitle;
+    if (gateDescEl && s.gateDescription) gateDescEl.textContent = s.gateDescription;
+    if (gateHintEl && s.gateHint) gateHintEl.innerHTML = s.gateHint;
+
     const logoEl = document.getElementById('headerLogo');
-    logoEl.innerHTML = s.logoUrl
-      ? `<img src="${s.logoUrl}" alt="Logo" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='🤾‍♀️'">`
-      : '🤾‍♀️';
+    if (logoEl) {
+      const shape = s.logoShape || 'rounded-xl';
+      const sizeCls = s.logoScale === 'large' ? 'w-14 h-14 text-3xl' : (s.logoScale === 'compact' ? 'w-9 h-9 text-lg' : 'w-11 h-11 text-2xl');
+      logoEl.className = `${sizeCls} ${shape} accent-bg flex items-center justify-center font-bold overflow-hidden shrink-0 shadow-md`;
+      const fallbackEmoji = s.logoEmoji || '🤾‍♀️';
+      logoEl.innerHTML = s.logoUrl
+        ? `<img src="${s.logoUrl}" alt="Logo" class="w-full h-full object-cover" onerror="this.parentElement.textContent='${fallbackEmoji}'">`
+        : fallbackEmoji;
+    }
+
     const activeBg = (cat && cat.bgUrl) ? cat.bgUrl : s.bgUrl;
     document.body.style.backgroundImage = activeBg ? `url('${activeBg}')` : 'none';
+    document.body.style.backgroundSize = s.bgSize || 'cover';
+    document.body.style.backgroundRepeat = s.bgRepeat || 'no-repeat';
+
+    const overlayEl = document.querySelector('.overlay');
+    if (overlayEl) {
+      const rawOpacity = Number(s.bgOverlayOpacity);
+      const opacity = Number.isFinite(rawOpacity) ? Math.min(0.98, Math.max(0.15, rawOpacity)) : 0.88;
+      const baseBg = s.bgColor || '#0f172a';
+      overlayEl.style.background = `color-mix(in srgb, ${baseBg} ${Math.round(opacity * 100)}%, transparent)`;
+    }
   }
 
   function renderHeader() {
     const sel = document.getElementById('categorySelect');
-    sel.innerHTML = state.categories.map(c =>
-      `<option value="${c.id}" ${c.id === currentCatId ? 'selected' : ''}>${c.name}</option>`
-    ).join('');
-    sel.onchange = e => {
-      currentCatId = e.target.value;
-      if (!isCoach() && COACH_ONLY_TABS.has(currentTab)) currentTab = 'general';
-      renderAll();
-    };
+    if (sel) {
+      sel.innerHTML = state.categories.map(c =>
+        `<option value="${c.id}" ${c.id === currentCatId ? 'selected' : ''}>${c.name}</option>`
+      ).join('');
+      sel.onchange = e => {
+        currentCatId = e.target.value;
+        if (!isCoach() && COACH_ONLY_TABS.has(currentTab)) currentTab = 'general';
+        renderAll();
+      };
+    }
 
     const badge = document.getElementById('roleBadge');
     const authBtn = document.getElementById('authBtn');
     const cat = getCat();
+    const s = state.settings || {};
+
+    if (!badge || !authBtn) return;
 
     if (isCoach()) {
       badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
       badge.textContent = `Modo Entrenador: ${cat?.coachName || 'Titular'}`;
-      authBtn.textContent = '🔓 Salir';
+      authBtn.textContent = s.coachExitText || '🔓 Salir';
       authBtn.onclick = () => { delete unlockedCats[currentCatId]; renderAll(); };
     } else {
       badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-500/20 text-blue-300 border border-blue-400/40';
       badge.textContent = 'Vista Jugadora / Pública';
-      authBtn.textContent = '🔐 Modo Entrenador';
+      authBtn.textContent = s.coachBtnText || '🔐 Modo Entrenador';
       authBtn.onclick = openAuthModal;
     }
+    const lockBtn = document.getElementById('lockGateBtn');
+    if (lockBtn && s.lockBtnText) lockBtn.textContent = s.lockBtnText;
   }
 
   function renderAll() {
+    if (REMOVED_TABS.has(currentTab)) currentTab = 'general';
     if (!isCoach() && COACH_ONLY_TABS.has(currentTab)) currentTab = 'general';
     applyTheme();
     renderHeader();
@@ -642,7 +775,6 @@
     else if (currentTab === 'asistencia') renderAsistencia(el);
     else if (currentTab === 'top5') renderTop5(el);
     else if (currentTab === 'fisico') renderFisico(el);
-    else if (currentTab === 'convocatoria') renderConvocatoria(el);
     else if (currentTab === 'partidos') renderPartidos(el);
     else if (currentTab === 'mensajes') renderMensajes(el);
     else if (currentTab === 'plantel') renderPlantel(el);
@@ -721,12 +853,51 @@
     `;
   }
 
-  function setAttendance(playerId, code) {
-    if (!isCoach()) return;
-    const key = `${currentCatId}|${selectedDate}`;
-    if (!state.attendance[key]) state.attendance[key] = {};
-    state.attendance[key][playerId] = code;
+  function startEditGym(id) {
+    editingGymId = id;
+    renderAll();
+    const card = document.getElementById('playerGymCard');
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function cancelEditGym() {
+    editingGymId = null;
+    renderAll();
+  }
+
+  function savePlayerGymLog() {
+    const playerId = document.getElementById('playerGymSelect').value;
+    const date = document.getElementById('playerGymDate').value;
+    const venue = document.getElementById('playerGymVenue').value;
+    const stimulus = document.getElementById('playerGymStimulus').value;
+    const type = stimulus === 'extra' ? 'extra' : (venue === 'club' ? 'club' : 'propio');
+    const attended = document.getElementById('playerGymAttended').value === 'true';
+    const rpe = attended ? Number(document.getElementById('playerGymRpe').value) : null;
+    const note = document.getElementById('playerGymNote').value.trim();
+
+    if (!playerId || !date) return;
+
+    if (editingGymId) {
+      const idx = state.gymLogs.findIndex(g => g.id === editingGymId);
+      if (idx !== -1) {
+        state.gymLogs[idx] = { ...state.gymLogs[idx], playerId, date, type, venue, stimulus, attended, rpe, note };
+      }
+      editingGymId = null;
+      showToast('Entrega física actualizada');
+    } else {
+      state.gymLogs.push({ id: 'g_' + Date.now(), catId: currentCatId, playerId, date, type, venue, stimulus, attended, rpe, note });
+      showToast('Entrega de esfuerzo enviada al entrenador', '📤');
+    }
     saveState();
+    renderAll();
+  }
+
+  function deleteGymLog(id) {
+    if (!isCoach()) return;
+    if (editingGymId === id) editingGymId = null;
+    state.gymLogs = state.gymLogs.filter(g => g.id !== id);
+    saveState();
+    showToast('Registro eliminado', '🗑️');
     renderAll();
   }
 
@@ -743,22 +914,73 @@
   function renderTop5(el) {
     const ranked = getPlayersByCat(currentCatId, true)
       .map(p => ({ p, st: getPlayerStats(p.id, selectedMonth) }))
-      .sort((a, b) => b.st.pct - a.st.pct)
+      .sort((a, b) => b.st.pct - a.st.pct || b.st.counts.P - a.st.counts.P)
       .slice(0, 5);
+
+    const maxPct = Math.max(100, ...ranked.map(r => r.st.pct));
+    const first = ranked[0];
+    const second = ranked[1];
+    const third = ranked[2];
+    const rest = ranked.slice(3);
+
+    const renderPodiumColumn = (item, place, medal, styleClass, baseHeightPx) => {
+      if (!item) return `<div class="hidden md:block"></div>`;
+      const barHeight = Math.max(96, Math.round((item.st.pct / maxPct) * baseHeightPx));
+      return `
+        <div class="flex flex-col items-center justify-end h-full">
+          <div class="mb-2 text-center">
+            <div class="text-3xl sm:text-4xl leading-none mb-1">${medal}</div>
+            <div class="clickable font-extrabold text-sm sm:text-base" onclick="openPlayerDetail('${item.p.id}')">${item.p.name}</div>
+            <div class="text-xs text-slate-400">${item.st.emoji} ${item.st.counts.P}P · ${item.st.counts.R}R</div>
+          </div>
+          <div class="${styleClass} podium-step w-full" style="height:${barHeight}px;">
+            <div class="text-2xl sm:text-3xl font-black text-white leading-none">${item.st.pct}%</div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-300 mt-1.5">${place}° Puesto</div>
+            <div class="w-full mt-3 h-2 rounded-full bg-black/35 overflow-hidden">
+              <div class="h-full bg-white/80 rounded-full" style="width:${item.st.pct}%"></div>
+            </div>
+          </div>
+        </div>
+      `;
+    };
+
     el.innerHTML = `
       <div class="card">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h2 class="text-base sm:text-lg font-extrabold">🏆 Top 5 Mensual — ${getCat()?.name}</h2>
-          <input type="month" value="${selectedMonth}" onchange="selectedMonth=this.value;renderAll();" />
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold">🏆 Podio Top 5 Mensual — ${getCat()?.name}</h2>
+            <p class="text-xs text-slate-400">Gráfica escalonada según porcentaje de asistencia del mes</p>
+          </div>
+          <input type="month" value="${selectedMonth}" onchange="selectedMonth=this.value;renderAll();" class="text-xs sm:text-sm" />
         </div>
-        <div class="space-y-2.5">
-          ${ranked.map((item, idx) => `
-            <div class="card-inner flex items-center justify-between">
-              <div class="font-bold text-sm">${idx + 1}° ${item.p.name}</div>
-              <div class="font-extrabold text-sm">${item.st.pct}% ${item.st.emoji}</div>
+
+        ${ranked.length ? `
+          <div class="card-inner mb-5">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end pt-3">
+              <div class="order-2 md:order-1">${renderPodiumColumn(second, 2, '🥈', 'podium-silver', 185)}</div>
+              <div class="order-1 md:order-2">${renderPodiumColumn(first, 1, '🥇', 'podium-gold', 235)}</div>
+              <div class="order-3">${renderPodiumColumn(third, 3, '🥉', 'podium-bronze', 155)}</div>
             </div>
-          `).join('')}
-        </div>
+          </div>
+
+          <div class="space-y-3">
+            ${ranked.map((item, idx) => `
+              <div class="card-inner">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5 text-sm">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-full bg-slate-900 border border-slate-600 flex items-center justify-center text-xs font-black">${idx + 1}°</span>
+                    <span class="clickable font-bold" onclick="openPlayerDetail('${item.p.id}')">${item.p.name}</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-400 hidden sm:inline">${item.st.counts.P}P · ${item.st.counts.R}R · ${item.st.counts.A}A</span>
+                    <span class="font-extrabold">${item.st.pct}% ${item.st.emoji}</span>
+                  </div>
+                </div>
+                <div class="bar-bg"><div class="bar-fill" style="width:${item.st.pct}%"></div></div>
+              </div>
+            `).join('')}
+          </div>
+        ` : '<p class="text-xs text-slate-400">Sin datos de asistencia para este mes.</p>'}
       </div>
     `;
   }
@@ -766,35 +988,224 @@
   function renderFisico(el) {
     const players = getPlayersByCat(currentCatId, true);
     const logs = state.gymLogs.filter(g => g.catId === currentCatId).sort((a,b) => b.date.localeCompare(a.date));
+    const editingLog = editingGymId ? state.gymLogs.find(g => g.id === editingGymId) : null;
+    const isAttendedEdit = editingLog ? editingLog.attended !== false : true;
+    const editRpe = editingLog && editingLog.rpe ? Number(editingLog.rpe) : 6;
+    const editVenue = editingLog?.venue || (editingLog?.type === 'club' ? 'club' : 'gym');
+    const editStimulus = editingLog?.stimulus || (editingLog?.type === 'extra' ? 'extra' : 'planificado');
+
+    const currentWeekKey = getWeekKeyISO(todayISO());
+    const currentMonthKey = currentMonthISO();
+
+    const rpeScaleRows = [
+      [10, 'Máximo esfuerzo', 'Imposible mantener el ritmo; agotamiento total.'],
+      [9, 'Muy duro / Casi máximo', 'Apenas podés hablar; esfuerzo límite.'],
+      [7, 'Duro / Intenso', 'Respiración agitada; trabajo exigente pero controlable.'],
+      [5, 'Moderado', 'Ritmo sostenido; esfuerzo parejo.'],
+      [3, 'Ligero / Suave', 'Recuperación activa o técnica liviana.'],
+      [1, 'Muy suave', 'Entrada en calor o movilidad mínima.']
+    ];
+
+    const effortSummary = players.map(p => {
+      const pLogs = logs.filter(g => g.playerId === p.id && g.attended !== false && g.rpe !== null && g.rpe !== undefined && g.rpe !== '');
+      const weekLogs = pLogs.filter(g => getWeekKeyISO(g.date) === currentWeekKey);
+      const monthLogs = pLogs.filter(g => (g.date || '').slice(0, 7) === currentMonthKey);
+      const weekAvg = weekLogs.length ? (weekLogs.reduce((a, b) => a + Number(b.rpe), 0) / weekLogs.length) : 0;
+      const monthAvg = monthLogs.length ? (monthLogs.reduce((a, b) => a + Number(b.rpe), 0) / monthLogs.length) : 0;
+      return {
+        p,
+        weekCount: weekLogs.length,
+        weekPct: Math.round((weekAvg / 10) * 100),
+        weekRpe: weekAvg ? weekAvg.toFixed(1) : '-',
+        monthCount: monthLogs.length,
+        monthPct: Math.round((monthAvg / 10) * 100),
+        monthRpe: monthAvg ? monthAvg.toFixed(1) : '-'
+      };
+    });
+
     el.innerHTML = `
-      <div class="card">
-        <h3 class="font-extrabold text-base mb-3">💪 Cargar Gym — ${getCat()?.name}</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3">
-          <select id="gymPlayer">${players.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}</select>
-          <input type="date" id="gymDate" value="${todayISO()}" />
-          <input type="text" id="gymNote" placeholder="Nota / RPE (ej: RPE 7)" />
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+        <div class="card lg:col-span-2 mb-0" id="playerGymCard">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="font-extrabold text-base">${editingLog ? '✏️ Editar Entrenamiento Físico' : '💪 Cargar Entrenamiento Físico (Jugadoras)'}</h3>
+              <p class="text-xs text-slate-400">Indicá dónde entrenaste, si fue planificado o extra, y tu percepción de esfuerzo (RPE 1–10).</p>
+            </div>
+            ${editingLog ? `<button class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold" onclick="cancelEditGym()">Cancelar</button>` : ''}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-2.5">
+            <div class="flex flex-col gap-1">
+              <label class="text-xs text-slate-400">Jugadora</label>
+              <select id="playerGymSelect">
+                ${players.map(p => `<option value="${p.id}" ${editingLog && editingLog.playerId === p.id ? 'selected' : ''}>${p.name}</option>`).join('')}
+              </select>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-xs text-slate-400">Fecha</label>
+              <input type="date" id="playerGymDate" value="${editingLog ? editingLog.date : todayISO()}" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3">
+            <div class="flex flex-col gap-1">
+              <label class="text-xs text-slate-400">Lugar</label>
+              <select id="playerGymVenue">
+                <option value="club" ${editVenue === 'club' ? 'selected' : ''}>🏟️ En el Club</option>
+                <option value="gym" ${editVenue === 'gym' ? 'selected' : ''}>🏋️ En el Gym</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-xs text-slate-400">Tipo de estímulo</label>
+              <select id="playerGymStimulus">
+                <option value="planificado" ${editStimulus === 'planificado' ? 'selected' : ''}>📅 Planificado semanal</option>
+                <option value="extra" ${editStimulus === 'extra' ? 'selected' : ''}>⚡ Estímulo extra</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-xs text-slate-400">Asistencia</label>
+              <select id="playerGymAttended" onchange="toggleRpeVisibility('playerGymAttended','playerRpeWrap')">
+                <option value="true" ${isAttendedEdit ? 'selected' : ''}>✅ Asistí</option>
+                <option value="false" ${!isAttendedEdit ? 'selected' : ''}>❌ No asistí</option>
+              </select>
+            </div>
+          </div>
+          <div id="playerRpeWrap" class="card-inner mb-3" style="opacity:${isAttendedEdit ? '1' : '0.45'}; pointer-events:${isAttendedEdit ? 'auto' : 'none'};">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label class="text-xs font-bold text-slate-200">Percepción del Esfuerzo (RPE 1–10)</label>
+              <span id="playerRpeLabel" class="text-xs font-bold accent-text">${editRpe}/10 (${editRpe * 10}%) — ${RPE_LABELS[editRpe]}</span>
+            </div>
+            <input type="range" id="playerGymRpe" min="1" max="10" step="1" value="${editRpe}" class="w-full accent-orange-500 cursor-pointer p-0 border-0 bg-transparent" oninput="updateRpeLabel('playerGymRpe','playerRpeLabel')" />
+            <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+              <span>1 (10% · Muy suave)</span>
+              <span>5 (50% · Moderado)</span>
+              <span>10 (100% · Máximo)</span>
+            </div>
+          </div>
+          <div class="flex flex-col gap-1 mb-3">
+            <label class="text-xs text-slate-400">Detalle / Nota (ej: bloques, cargas, molestias)</label>
+            <input type="text" id="playerGymNote" value="${editingLog ? (editingLog.note || '').replace(/"/g, '&quot;') : ''}" placeholder="Ej: Sentadillas + zona media" />
+          </div>
+          <button class="accent-bg text-white font-bold text-xs px-4 py-2.5 rounded-xl transition" onclick="savePlayerGymLog()">
+            ${editingLog ? '💾 Actualizar Entrega' : '📤 Entregar al Entrenador'}
+          </button>
         </div>
-        <button type="button" class="accent-bg text-white font-bold text-xs px-4 py-2 rounded-xl" onclick="addGym()">Guardar</button>
+
+        <div class="card mb-0">
+          <h3 class="font-extrabold text-base mb-2">📊 Escala RPE (1 al 10)</h3>
+          <p class="text-xs text-slate-400 mb-3">Referencia rápida para entregar tu esfuerzo.</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-700 text-slate-400 uppercase">
+                  <th class="py-1.5 pr-2">RPE</th>
+                  <th class="py-1.5 pr-2">%</th>
+                  <th class="py-1.5">Descripción</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rpeScaleRows.map(([val, title, desc]) => `
+                  <tr class="border-b border-slate-700/60">
+                    <td class="py-1.5 pr-2 font-black accent-text">${val}</td>
+                    <td class="py-1.5 pr-2 font-bold">${val * 10}%</td>
+                    <td class="py-1.5 text-slate-300"><b>${title}:</b> ${desc}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
+
+      ${isCoach() ? `
+        <div class="card">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="font-extrabold text-base">📈 Control de Esfuerzo Semanal y Mensual — ${getCat()?.name}</h3>
+              <p class="text-xs text-slate-400">Semana actual: <b class="text-slate-200">${getWeekLabel(currentWeekKey)}</b> · Mes: <b class="text-slate-200">${currentMonthKey}</b></p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-slate-700 text-[11px] uppercase text-slate-400">
+                  <th class="py-2 pr-3">Jugadora</th>
+                  <th class="py-2 pr-3">Esfuerzo Semanal (%)</th>
+                  <th class="py-2 pr-3">Entregas Sem.</th>
+                  <th class="py-2 pr-3">Esfuerzo Mensual (%)</th>
+                  <th class="py-2">Entregas Mes</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${effortSummary.map(row => `
+                  <tr class="border-b border-slate-700/60">
+                    <td class="py-2.5 pr-3"><span class="clickable font-semibold" onclick="openPlayerDetail('${row.p.id}')">${row.p.name}</span></td>
+                    <td class="py-2.5 pr-3">
+                      <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-xs">${row.weekPct}%</span>
+                        <span class="text-[11px] text-slate-400">(${row.weekRpe}/10)</span>
+                      </div>
+                      <div class="bar-bg mt-1"><div class="bar-fill" style="width:${row.weekPct}%"></div></div>
+                    </td>
+                    <td class="py-2.5 pr-3 text-xs text-slate-300">${row.weekCount}</td>
+                    <td class="py-2.5 pr-3">
+                      <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-xs">${row.monthPct}%</span>
+                        <span class="text-[11px] text-slate-400">(${row.monthRpe}/10)</span>
+                      </div>
+                      <div class="bar-bg mt-1"><div class="bar-fill" style="width:${row.monthPct}%"></div></div>
+                    </td>
+                    <td class="py-2.5 text-xs text-slate-300">${row.monthCount}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ` : ''}
+
       <div class="card">
-        <h3 class="font-extrabold text-base mb-3">Historial</h3>
-        ${logs.map(g => {
-          const p = state.players.find(x => x.id === g.playerId);
-          return `<div class="card-inner mb-2 text-xs flex justify-between"><span><b>${p?.name || 'Jugadora'}</b> — ${g.note || 'Sesión'}</span><span class="text-slate-400">${g.date}</span></div>`;
-        }).join('') || '<p class="text-xs text-slate-400">Sin registros.</p>'}
+        <h3 class="font-extrabold text-base mb-3">Historial de Entrenamiento Físico — ${getCat()?.name}</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-700 text-[11px] uppercase text-slate-400">
+                <th class="py-2 pr-3">Fecha</th>
+                <th class="py-2 pr-3">Jugadora</th>
+                <th class="py-2 pr-3">Lugar</th>
+                <th class="py-2 pr-3">Estímulo</th>
+                <th class="py-2 pr-3">Asistencia</th>
+                <th class="py-2 pr-3">RPE / %</th>
+                <th class="py-2 pr-3">Nota</th>
+                <th class="py-2 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${logs.map(g => {
+                const p = state.players.find(x => x.id === g.playerId);
+                const att = g.attended !== false;
+                const venueLabel = (g.venue || (g.type === 'club' ? 'club' : 'gym')) === 'club' ? '🏟️ Club' : '🏋️ Gym';
+                const stimulusLabel = (g.stimulus || (g.type === 'extra' ? 'extra' : 'planificado')) === 'extra' ? '⚡ Extra' : '📅 Planificado';
+                const rpePct = att && g.rpe ? ` <span class="text-[11px] text-slate-400">(${Number(g.rpe) * 10}%)</span>` : '';
+                return `<tr class="border-b border-slate-700/60 hover:bg-white/[0.02]">
+                  <td class="py-2.5 pr-3 text-xs whitespace-nowrap">${g.date}</td>
+                  <td class="py-2.5 pr-3 font-semibold">${p ? `<span class="clickable" onclick="openPlayerDetail('${p.id}')">${p.name}</span>` : 'Jugadora'}</td>
+                  <td class="py-2.5 pr-3 text-xs whitespace-nowrap">${venueLabel}</td>
+                  <td class="py-2.5 pr-3 text-xs whitespace-nowrap">${stimulusLabel}</td>
+                  <td class="py-2.5 pr-3 text-xs whitespace-nowrap">${att ? '<span class="px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-300">Asistió</span>' : '<span class="px-2 py-0.5 rounded-full font-bold bg-rose-500/20 text-rose-300">No asistió</span>'}</td>
+                  <td class="py-2.5 pr-3 whitespace-nowrap">${getRpeBadge(g.rpe, att)}${rpePct}</td>
+                  <td class="py-2.5 pr-3 text-xs text-slate-300">${g.note || '-'}</td>
+                  <td class="py-2.5 text-right whitespace-nowrap">
+                    <div class="inline-flex gap-1">
+                      <button class="px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold" title="Editar registro" onclick="startEditGym('${g.id}')">✏️</button>
+                      ${isCoach() ? `<button class="px-2 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-xs" title="Eliminar registro" onclick="deleteGymLog('${g.id}')">🗑️</button>` : ''}
+                    </div>
+                  </td>
+                </tr>`;
+              }).join('') || '<tr><td colspan="8" class="py-4 text-center text-xs text-slate-400">Sin registros aún.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
       </div>
     `;
-  }
-
-  function addGym() {
-    const playerId = document.getElementById('gymPlayer').value;
-    const date = document.getElementById('gymDate').value;
-    const note = document.getElementById('gymNote').value.trim();
-    if (!playerId || !date) return;
-    state.gymLogs.push({ id: 'g_' + Date.now(), catId: currentCatId, playerId, date, note });
-    saveState();
-    showToast('Gym guardado');
-    renderAll();
   }
 
   function renderConvocatoria(el) {
@@ -836,72 +1247,323 @@
   }
 
   function renderPartidos(el) {
-    const matches = state.matches.filter(m => m.catId === currentCatId);
+    const matches = state.matches.filter(m => m.catId === currentCatId).sort((a,b) => b.date.localeCompare(a.date));
+    const aperturaMatches = matches.filter(m => (m.tournament || 'apertura') === 'apertura');
+    const clausuraMatches = matches.filter(m => (m.tournament || 'apertura') === 'clausura');
+
+    const renderSummaryTable = (title, list) => `
+      <div class="card">
+        <h3 class="font-extrabold text-base mb-3">${title} (${list.length})</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-700 text-[11px] uppercase text-slate-400">
+                <th class="py-2 pr-3">Fecha</th>
+                <th class="py-2 pr-3">Título</th>
+                <th class="py-2 pr-3">Rival</th>
+                <th class="py-2 pr-3">Resultado</th>
+                <th class="py-2 pr-3">Goleadoras</th>
+                <th class="py-2">Enlaces</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map(m => {
+                const hasScore = m.ourScore !== '' && m.ourScore !== null && m.ourScore !== undefined && m.rivalScore !== '' && m.rivalScore !== null && m.rivalScore !== undefined;
+                return `
+                  <tr class="border-b border-slate-700/60">
+                    <td class="py-2.5 pr-3 whitespace-nowrap">${m.date}</td>
+                    <td class="py-2.5 pr-3 font-bold">${m.title || 'Partido'}</td>
+                    <td class="py-2.5 pr-3">${m.rival}</td>
+                    <td class="py-2.5 pr-3 font-black whitespace-nowrap">${hasScore ? `${m.ourScore} - ${m.rivalScore}` : 'Pendiente'}</td>
+                    <td class="py-2.5 pr-3 text-xs text-slate-300">${[m.ourScorer && `Club: ${m.ourScorer}`, m.rivalScorer && `Rival: ${m.rivalScorer}`].filter(Boolean).join(' · ') || '-'}</td>
+                    <td class="py-2.5 whitespace-nowrap">
+                      <div class="flex flex-wrap gap-1.5">
+                        ${m.sheetUrl ? `<a href="${m.sheetUrl}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded bg-slate-700 text-white text-[11px]">🔗 Planilla</a>` : ''}
+                        ${m.sheetData ? `<a href="${m.sheetData}" download="${m.sheetName || 'planilla'}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded bg-slate-700 text-white text-[11px]">📄 Archivo</a>` : ''}
+                        ${m.videoUrl1 ? `<a href="${m.videoUrl1}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded accent-bg text-white text-[11px]">▶️ Link 1</a>` : ''}
+                        ${m.videoUrl2 ? `<a href="${m.videoUrl2}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded bg-red-600 text-white text-[11px]">▶️ Link 2</a>` : ''}
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('') || '<tr><td colspan="6" class="py-3 text-center text-slate-400 text-xs">Sin partidos cargados en este torneo.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
     el.innerHTML = `
       ${isCoach() ? `
-        <div class="card">
-          <h3 class="font-extrabold text-base mb-3">➕ Cargar Partido</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
-            <input id="mRival" placeholder="Rival" />
-            <input type="date" id="mDate" value="${todayISO()}" />
-            <input id="mScore" placeholder="Resultado (ej: 25-22)" />
+      <div class="card">
+        <h3 class="font-extrabold text-base mb-3">➕ Cargar Partido — ${getCat()?.name}</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-3">
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-slate-400">Torneo</label>
+            <select id="mTournament">
+              <option value="apertura">Torneo Apertura</option>
+              <option value="clausura">Torneo Clausura</option>
+            </select>
           </div>
-          <button type="button" class="accent-bg text-white font-bold text-xs px-4 py-2 rounded-xl" onclick="addMatch()">Guardar</button>
+          <div class="flex flex-col gap-1 sm:col-span-2">
+            <label class="text-xs text-slate-400">Título del Partido</label>
+            <input type="text" id="mTitle" placeholder="Ej: Fecha 5 - Torneo Apertura"/>
+          </div>
+          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Fecha</label><input type="date" id="mDate" value="${todayISO()}"/></div>
+          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Rival</label><input type="text" id="mRival" placeholder="Nombre del rival"/></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Goles Nuestros</label><input type="number" id="mOur" placeholder="Opcional" min="0"/></div>
+            <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Goles en Contra</label><input type="number" id="mRiv" placeholder="Opcional" min="0"/></div>
+          </div>
+          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Goleadora Nuestro Club</label><input type="text" id="mOurScorer" placeholder="Ej: Camila López (8)"/></div>
+          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Goleadora Rival</label><input type="text" id="mRivScorer" placeholder="Ej: Ana Pérez (5)"/></div>
+          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Link de Planilla (Drive / PDF / Web)</label><input type="url" id="mSheetUrl" placeholder="https://..."/></div>
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-slate-400">Archivo Planilla (PDF o Imagen)</label>
+            <input type="file" id="mSheetFile" accept=".pdf,image/*" class="text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-slate-700 file:text-white file:text-xs file:font-semibold hover:file:bg-slate-600 cursor-pointer"/>
+          </div>
+          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Link Partido 1 (YouTube / Video)</label><input type="url" id="mVideo1" placeholder="https://youtube.com/..."/></div>
+          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Link Partido 2 (YouTube / Video)</label><input type="url" id="mVideo2" placeholder="https://youtube.com/..."/></div>
+          <div class="flex flex-col gap-1 sm:col-span-2 lg:col-span-3"><label class="text-xs text-slate-400">Observaciones / Detalles del partido</label><input type="text" id="mNotes" placeholder="Ej: Parcial 1° tiempo 12-10, buena defensa 6:0"/></div>
         </div>
-      ` : ''}
-      <div class="space-y-2">
-        ${matches.map(m => `<div class="card-inner flex justify-between text-sm"><b>vs ${m.rival}</b><span>${m.score || 'Por jugar'} · ${m.date}</span></div>`).join('') || '<div class="card text-xs text-slate-400">Sin partidos.</div>'}
+        <button class="accent-bg text-white font-bold text-xs px-4 py-2.5 rounded-xl transition" onclick="addMatch()">Guardar Partido</button>
+      </div>` : ''}
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        ${matches.map(m => {
+          const hasScore = m.ourScore !== '' && m.ourScore !== null && m.ourScore !== undefined && m.rivalScore !== '' && m.rivalScore !== null && m.rivalScore !== undefined;
+          const tournLabel = (m.tournament || 'apertura') === 'clausura' ? 'Torneo Clausura' : 'Torneo Apertura';
+          return `
+          <div class="card-inner flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-1">
+                <div>
+                  <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-600 mb-1">${tournLabel}</span>
+                  <h4 class="font-extrabold text-sm sm:text-base accent-text">${m.title || 'Partido Oficial'}</h4>
+                  <span class="text-xs text-slate-400">📅 ${m.date}</span>
+                </div>
+                ${isCoach() ? `<button class="px-2 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-white text-xs" onclick="deleteMatch('${m.id}')">🗑️</button>` : ''}
+              </div>
+
+              <div class="flex items-center justify-between gap-2 text-center my-3 py-2.5 px-2 rounded-xl bg-slate-900/60 border border-slate-700/60">
+                <div class="flex-1">
+                  <b class="text-xs sm:text-sm block">${state.settings.clubName}</b>
+                  ${m.ourScorer ? `<span class="text-[11px] text-slate-300">⭐ ${m.ourScorer}</span>` : ''}
+                </div>
+                <div class="px-3 whitespace-nowrap">
+                  ${hasScore
+                    ? `<span class="text-2xl sm:text-3xl font-black">${m.ourScore} - ${m.rivalScore}</span>`
+                    : `<span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-700/80 text-slate-300 border border-slate-600">Por disputar / Sin resultado</span>`
+                  }
+                </div>
+                <div class="flex-1">
+                  <b class="text-xs sm:text-sm block">${m.rival}</b>
+                  ${m.rivalScorer ? `<span class="text-[11px] text-slate-300">⭐ ${m.rivalScorer}</span>` : ''}
+                </div>
+              </div>
+              ${m.notes ? `<p class="text-xs text-slate-300 bg-slate-900/40 rounded-lg px-3 py-2 border border-slate-700/50">${m.notes}</p>` : ''}
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-2 pt-2 border-t border-slate-700/70">
+              ${m.sheetUrl ? `<a href="${m.sheetUrl}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition">🔗 Planilla</a>` : ''}
+              ${m.sheetData ? `<a href="${m.sheetData}" download="${m.sheetName || 'planilla_partido'}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition">📄 ${m.sheetName ? 'Archivo' : 'Ver Planilla'}</a>` : ''}
+              ${m.videoUrl1 ? `<a href="${m.videoUrl1}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg accent-bg text-white text-xs font-semibold transition">▶️ Partido 1</a>` : ''}
+              ${m.videoUrl2 ? `<a href="${m.videoUrl2}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-red-600/90 hover:bg-red-600 text-white text-xs font-semibold transition">▶️ Partido 2</a>` : ''}
+            </div>
+          </div>
+        `;
+        }).join('') || '<p class="text-xs text-slate-400">No hay partidos cargados en esta categoría.</p>'}
       </div>
+
+      ${renderSummaryTable('📋 Resumen de Fechas — Torneo Apertura', aperturaMatches)}
+      ${renderSummaryTable('📋 Resumen de Fechas — Torneo Clausura', clausuraMatches)}
     `;
   }
 
   function addMatch() {
     if (!isCoach()) return;
     const rival = document.getElementById('mRival').value.trim();
-    if (!rival) return;
-    state.matches.push({ id: 'm_' + Date.now(), catId: currentCatId, rival, date: document.getElementById('mDate').value, score: document.getElementById('mScore').value.trim() });
+    if (!rival) {
+      showToast('Ingresá el nombre del rival', '⚠️');
+      return;
+    }
+
+    const fileInput = document.getElementById('mSheetFile');
+    const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+
+    const finalizeSave = (sheetData = '', sheetName = '', sheetType = '') => {
+      const ourScoreRaw = document.getElementById('mOur').value.trim();
+      const rivScoreRaw = document.getElementById('mRiv').value.trim();
+      state.matches.push({
+        id: 'm_' + Date.now(),
+        catId: currentCatId,
+        tournament: document.getElementById('mTournament')?.value || 'apertura',
+        title: document.getElementById('mTitle').value.trim() || `vs ${rival}`,
+        date: document.getElementById('mDate').value,
+        rival,
+        ourScore: ourScoreRaw,
+        rivalScore: rivScoreRaw,
+        ourScorer: document.getElementById('mOurScorer').value.trim(),
+        rivalScorer: document.getElementById('mRivScorer').value.trim(),
+        sheetUrl: document.getElementById('mSheetUrl')?.value.trim() || '',
+        notes: document.getElementById('mNotes')?.value.trim() || '',
+        videoUrl1: document.getElementById('mVideo1').value.trim(),
+        videoUrl2: document.getElementById('mVideo2').value.trim(),
+        sheetData,
+        sheetName,
+        sheetType
+      });
+      saveState();
+      showToast('Partido guardado correctamente');
+      renderAll();
+    };
+
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => finalizeSave(reader.result, file.name, file.type);
+      reader.onerror = () => {
+        showToast('No se pudo leer el archivo adjunto', '⚠️');
+        finalizeSave();
+      };
+      reader.readAsDataURL(file);
+    } else {
+      finalizeSave();
+    }
+  }
+
+  function deleteMatch(id) {
+    if (!isCoach()) return;
+    state.matches = state.matches.filter(m => m.id !== id);
     saveState();
-    showToast('Partido guardado');
+    showToast('Partido eliminado', '🗑️');
     renderAll();
   }
 
   function renderMensajes(el) {
-    const msgs = state.messages.filter(m => m.catId === currentCatId);
+    const players = getPlayersByCat(currentCatId, true);
+    const cat = getCat();
+    const msgs = state.messages.filter(m => m.catId === currentCatId).sort((a,b) => b.date.localeCompare(a.date));
     el.innerHTML = `
       <div class="card">
-        <h3 class="font-extrabold text-base mb-3">💬 Mensaje Privado al Entrenador</h3>
-        <textarea id="msgText" rows="2" class="w-full mb-2" placeholder="Escribí tu mensaje..."></textarea>
-        <button type="button" class="accent-bg text-white font-bold text-xs px-4 py-2 rounded-xl" onclick="sendMessage()">Enviar</button>
+        <h3 class="font-extrabold text-base mb-1">💬 Enviar Mensaje Privado al Entrenador</h3>
+        <p class="text-xs text-slate-400 mb-3">Solo el entrenador titular de <b class="text-slate-200">${cat?.name}</b> (<b class="text-slate-200">${cat?.coachName || 'Sin asignar'}</b>) podrá leer este mensaje.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-2.5">
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-slate-400">Nombre de quien redacta</label>
+            <input type="text" id="msgAuthorName" list="msgPlayersList" placeholder="Escribí tu nombre o elegí del plantel" />
+            <datalist id="msgPlayersList">
+              ${players.map(p => `<option value="${p.name}"></option>`).join('')}
+            </datalist>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-slate-400">Rol / Aclaración (opcional)</label>
+            <input type="text" id="msgAuthorRole" placeholder="Ej: Jugadora, Familia, Delegada" />
+          </div>
+        </div>
+        <div class="flex flex-col gap-1 mb-3">
+          <label class="text-xs text-slate-400">Consulta o mensaje</label>
+          <textarea id="msgText" rows="3" placeholder="Escribí tu consulta..."></textarea>
+        </div>
+        <button class="accent-bg text-white font-bold text-xs px-4 py-2.5 rounded-xl transition" onclick="sendMessage()">📨 Enviar Mensaje Privado</button>
       </div>
+
       <div class="card">
-        <h3 class="font-extrabold text-base mb-2">🔒 Bandeja Privada</h3>
-        ${isCoach() ? msgs.map(m => `<div class="card-inner mb-2 text-xs">${m.text} <span class="text-slate-400">(${m.date})</span></div>`).join('') || '<p class="text-xs text-slate-400">Sin mensajes.</p>' : '<p class="text-xs text-slate-400">Activá Modo Entrenador para leer.</p>'}
+        <h3 class="font-extrabold text-base mb-3">🔒 Bandeja Privada del Entrenador</h3>
+        ${isCoach() ? (msgs.map(m => `
+          <div class="card-inner border-l-4 mb-2.5" style="border-left-color: var(--accent);">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <b class="text-white">${m.playerName}${m.authorRole ? ` <span class="text-slate-400 font-normal">(${m.authorRole})</span>` : ''}</b>
+              <span class="text-slate-400">${m.date}</span>
+            </div>
+            <p class="text-sm text-slate-200">${m.text}</p>
+          </div>
+        `).join('') || '<p class="text-xs text-slate-400">No hay mensajes en esta categoría.</p>')
+        : '<p class="text-xs text-slate-400">🔒 Contenido privado. Activá el Modo Entrenador con la clave de esta categoría para ver los mensajes.</p>'}
       </div>
     `;
   }
 
   function sendMessage() {
-    const text = document.getElementById('msgText').value.trim();
-    if (!text) return;
-    state.messages.push({ id: 'msg_' + Date.now(), catId: currentCatId, date: todayISO(), text });
+    const authorInput = document.getElementById('msgAuthorName');
+    const roleInput = document.getElementById('msgAuthorRole');
+    const textInput = document.getElementById('msgText');
+    const playerName = (authorInput?.value || '').trim() || 'Anónimo';
+    const authorRole = (roleInput?.value || '').trim();
+    const text = (textInput?.value || '').trim();
+    if (!text) {
+      showToast('Escribí un mensaje antes de enviar', '⚠️');
+      return;
+    }
+    state.messages.push({
+      id: 'msg_' + Date.now(),
+      catId: currentCatId,
+      playerName,
+      authorRole,
+      date: todayISO(),
+      text
+    });
     saveState();
-    showToast('Mensaje enviado');
+    showToast('Mensaje enviado de forma privada al entrenador', '📨');
     renderAll();
+  }
+
+  function openPlayerDetail(playerId) {
+    const p = state.players.find(x => x.id === playerId);
+    if (!p) return;
+    const st = getPlayerStats(p.id);
+    const gym = state.gymLogs.filter(g => g.playerId === p.id).sort((a,b) => b.date.localeCompare(a.date));
+    const rpeLogs = gym.filter(g => g.attended !== false && g.rpe !== null && g.rpe !== undefined && g.rpe !== '');
+    const avgRpe = rpeLogs.length ? (rpeLogs.reduce((a, b) => a + Number(b.rpe), 0) / rpeLogs.length).toFixed(1) : '-';
+
+    document.getElementById('pmTitle').textContent = `${p.name} ${p.active ? '' : '(Baja)'}`;
+    document.getElementById('pmBody').innerHTML = `
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
+        <div class="card-inner text-center"><div class="text-2xl font-black accent-text">${st.pct}%</div><div class="text-xs text-slate-400">${st.emoji} Asistencia</div></div>
+        <div class="card-inner text-center"><div class="text-2xl font-black text-rose-400">${st.absences14}</div><div class="text-xs text-slate-400">Faltas (14d)</div></div>
+        <div class="card-inner text-center"><div class="text-2xl font-black text-sky-400">${avgRpe}</div><div class="text-xs text-slate-400">RPE Promedio</div></div>
+      </div>
+      <h4 class="text-sm font-bold mb-2">Historial reciente de asistencia</h4>
+      ${st.history.length ? `
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead><tr class="border-b border-slate-700 text-slate-400 uppercase"><th class="py-2 pr-2">Fecha</th><th class="py-2">Estado</th></tr></thead>
+            <tbody>
+              ${st.history.slice(0,12).map(h => `<tr class="border-b border-slate-700/60"><td class="py-2 pr-2">${h.date}</td><td class="py-2 font-bold">${STATUS_META[h.st].label}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>` : '<p class="text-xs text-slate-400">Sin registros de asistencia.</p>'}
+    `;
+    document.getElementById('playerModal').classList.add('open');
   }
 
   function renderPlantel(el) {
     const players = getPlayersByCat(currentCatId, false);
     el.innerHTML = `
+      ${isCoach() ? `
+      <div class="card">
+        <h3 class="font-extrabold text-base mb-3">➕ Agregar Jugadora a ${getCat()?.name}</h3>
+        <div class="flex flex-wrap gap-2">
+          <input type="text" id="newPlayerName" placeholder="Nombre y Apellido" class="flex-1 min-w-[200px]" />
+          <button class="accent-bg text-white font-bold text-xs px-4 py-2.5 rounded-xl transition" onclick="addPlayer()">Agregar</button>
+        </div>
+      </div>` : ''}
       <div class="card">
         <h3 class="font-extrabold text-base mb-3">👥 Plantel — ${getCat()?.name}</h3>
-        ${isCoach() ? `
-          <div class="flex gap-2 mb-3">
-            <input id="newPlayerName" class="flex-1" placeholder="Nombre y Apellido" />
-            <button type="button" class="accent-bg text-white font-bold text-xs px-4 py-2 rounded-xl" onclick="addPlayer()">Agregar</button>
-          </div>
-        ` : ''}
-        <div class="space-y-2">
-          ${players.map(p => `<div class="card-inner flex justify-between text-sm"><span>${p.name}</span><span class="text-xs text-slate-400">${p.active ? 'Activa' : 'Baja'}</span></div>`).join('')}
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead><tr class="border-b border-slate-700 text-[11px] uppercase text-slate-400"><th class="py-2 pr-3">Jugadora</th><th class="py-2 pr-3">Estado</th><th class="py-2 pr-3">Asistencia</th>${isCoach() ? '<th class="py-2 text-right">Acción</th>' : ''}</tr></thead>
+            <tbody>
+              ${players.map(p => {
+                const st = getPlayerStats(p.id);
+                return `<tr class="border-b border-slate-700/60">
+                  <td class="py-2.5 pr-3"><span class="clickable font-semibold" onclick="openPlayerDetail('${p.id}')">${p.name}</span></td>
+                  <td class="py-2.5 pr-3">${p.active ? 'Activa' : 'Baja'}</td>
+                  <td class="py-2.5 pr-3">${st.pct}% ${st.emoji}</td>
+                  ${isCoach() ? `<td class="py-2.5 text-right"><button class="px-3 py-1 rounded-lg bg-slate-700 text-xs font-semibold" onclick="togglePlayer('${p.id}')">${p.active ? 'Dar de Baja' : 'Reactivar'}</button></td>` : ''}
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
         </div>
       </div>
     `;
@@ -913,39 +1575,257 @@
     if (!name) return;
     state.players.push({ id: 'p_' + Date.now(), catId: currentCatId, name, active: true });
     saveState();
-    showToast('Jugadora agregada');
+    showToast(`${name} agregada al plantel`);
+    renderAll();
+  }
+
+  function togglePlayer(id) {
+    if (!isCoach()) return;
+    const p = state.players.find(x => x.id === id);
+    if (p) p.active = !p.active;
+    saveState();
     renderAll();
   }
 
   function renderAlertas(el) {
-    const flagged = getPlayersByCat(currentCatId, true).filter(p => getPlayerStats(p.id).absences14 > 3);
-    el.innerHTML = `<div class="card"><h3 class="font-extrabold text-base mb-2">📧 Alertas (&gt;3 faltas / 14d)</h3>${flagged.length ? flagged.map(p => `<div class="card-inner mb-2 text-xs">${p.name}</div>`).join('') : '<p class="text-xs text-emerald-300">Sin alertas.</p>'}</div>`;
-  }
-
-  function renderPersonalizar(el) {
-    const s = state.settings;
+    const flagged = getPlayersByCat(currentCatId, true)
+      .map(p => ({ p, st: getPlayerStats(p.id) }))
+      .filter(x => x.st.absences14 > 3);
+    window.__lastReportText = flagged.length
+      ? flagged.map(x => `${x.p.name}: ${x.st.absences14} faltas en 14d`).join('\n')
+      : 'Sin alertas.';
     el.innerHTML = `
       <div class="card">
-        <h3 class="font-extrabold text-base mb-3">🎨 Personalizar</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-          <input id="setClub" value="${s.clubName}" placeholder="Nombre del club" />
-          <input id="setClubKey" value="${s.clubAccessKey || 'club2026'}" placeholder="Clave general" />
-          <input id="setColor" type="color" value="${s.accentColor || '#f97316'}" class="h-10 p-1 w-full" />
-          <input id="setLogo" value="${s.logoUrl || ''}" placeholder="URL logo" />
-        </div>
-        <button type="button" class="accent-bg text-white font-bold text-xs px-4 py-2 rounded-xl" onclick="saveSettings()">Guardar Cambios</button>
+        <h3 class="font-extrabold text-base mb-3">📧 Alertas (&gt;3 faltas en 14 días)</h3>
+        ${flagged.map(x => `<div class="card-inner mb-2 text-sm"><b>${x.p.name}</b> — ${x.st.absences14} faltas</div>`).join('') || '<p class="text-xs text-emerald-300">Sin alertas.</p>'}
+        <button class="px-4 py-2 rounded-xl bg-slate-700 text-white text-xs font-semibold mt-2" onclick="copyReportText()">📋 Copiar Reporte</button>
       </div>
     `;
   }
 
+  function copyReportText() {
+    const ta = document.createElement('textarea');
+    ta.value = window.__lastReportText || '';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showToast('Reporte copiado', '📋'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  function renderPersonalizar(el) {
+    if (!isCoach()) {
+      el.innerHTML = `<div class="card"><p class="text-xs text-slate-400">🔒 Sección exclusiva para Modo Entrenador.</p></div>`;
+      return;
+    }
+    const s = state.settings;
+    const cat = getCat();
+    const bgColor = s.bgColor || '#0f172a';
+    const cardColor = s.cardColor || '#1e293b';
+    const textColor = s.textColor || '#f8fafc';
+    const overlayVal = Number.isFinite(Number(s.bgOverlayOpacity)) ? Number(s.bgOverlayOpacity) : 0.88;
+    const presets = [
+      { name: 'Naranja Handball', accent: '#f97316', bg: '#0f172a', card: '#1e293b', text: '#f8fafc' },
+      { name: 'Azul Noche',       accent: '#3b82f6', bg: '#0a0f1c', card: '#162036', text: '#f8fafc' },
+      { name: 'Verde Club',       accent: '#10b981', bg: '#071a14', card: '#112e24', text: '#f0fdf4' },
+      { name: 'Rojo Pasión',      accent: '#ef4444', bg: '#1a0b0e', card: '#2d1419', text: '#fef2f2' },
+      { name: 'Violeta',          accent: '#a855f7', bg: '#130b20', card: '#221536', text: '#faf5ff' }
+    ];
+
+    el.innerHTML = `
+      <div class="card">
+        <h3 class="font-extrabold text-base mb-3">🧑‍🏫 Entrenador y Clave — ${cat?.name || ''}</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-slate-400">Nombre del Entrenador Titular</label>
+            <input id="setCoachName" value="${cat?.coachName || ''}" placeholder="Ej: Matías" />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-slate-400">Clave de acceso (${cat?.name || ''})</label>
+            <input id="setCatKey" value="${cat?.key || ''}" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="font-extrabold text-base mb-3">🖼️ Logo del Club y Fondos de Pantalla</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="card-inner flex flex-col gap-2.5">
+            <label class="text-xs font-bold text-slate-200">Logo del Club (Emoji/Texto, URL o Archivo)</label>
+            <div class="flex items-center gap-3">
+              <div id="logoPreviewBox" class="w-14 h-14 ${s.logoShape || 'rounded-xl'} accent-bg flex items-center justify-center text-2xl overflow-hidden shrink-0 border border-slate-600">
+                ${s.logoUrl ? `<img src="${s.logoUrl}" class="w-full h-full object-cover" />` : (s.logoEmoji || '🤾‍♀️')}
+              </div>
+              <div class="flex flex-col gap-1.5 flex-1">
+                <div class="grid grid-cols-3 gap-1.5">
+                  <input type="text" id="setLogoEmoji" value="${s.logoEmoji || '🤾‍♀️'}" placeholder="Emoji" class="text-xs" />
+                  <select id="setLogoShape" class="text-xs">
+                    <option value="rounded-xl" ${s.logoShape === 'rounded-xl' ? 'selected' : ''}>Cuadrado suave</option>
+                    <option value="rounded-full" ${s.logoShape === 'rounded-full' ? 'selected' : ''}>Circular</option>
+                    <option value="rounded-none" ${s.logoShape === 'rounded-none' ? 'selected' : ''}>Recto</option>
+                  </select>
+                  <select id="setLogoScale" class="text-xs">
+                    <option value="compact" ${s.logoScale === 'compact' ? 'selected' : ''}>Compacto</option>
+                    <option value="normal" ${!s.logoScale || s.logoScale === 'normal' ? 'selected' : ''}>Normal</option>
+                    <option value="large" ${s.logoScale === 'large' ? 'selected' : ''}>Grande</option>
+                  </select>
+                </div>
+                <input type="text" id="setLogo" value="${s.logoUrl || ''}" placeholder="https://... o subí una imagen" class="text-xs w-full" />
+                <div class="flex flex-wrap gap-2">
+                  <input type="file" id="setLogoFile" accept="image/*" onchange="handleImageUpload('setLogoFile','setLogo','logoPreviewBox',document.getElementById('setLogoEmoji')?.value || '🤾‍♀️')" class="text-[11px] flex-1 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:bg-slate-700 file:text-white file:text-[11px] file:font-semibold cursor-pointer" />
+                  <button type="button" class="px-2.5 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-white text-[11px] font-semibold" onclick="clearImageField('setLogo','logoPreviewBox',document.getElementById('setLogoEmoji')?.value || '🤾‍♀️')">Quitar</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-inner flex flex-col gap-2.5">
+            <label class="text-xs font-bold text-slate-200">Fondo General del Club</label>
+            <input type="text" id="setBg" value="${s.bgUrl || ''}" placeholder="https://... o subí una imagen" class="text-xs w-full" />
+            <div class="flex flex-wrap gap-2">
+              <input type="file" id="setBgFile" accept="image/*" onchange="handleImageUpload('setBgFile','setBg',null,null)" class="text-[11px] flex-1 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:bg-slate-700 file:text-white file:text-[11px] file:font-semibold cursor-pointer" />
+              <button type="button" class="px-2.5 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-white text-[11px] font-semibold" onclick="clearImageField('setBg',null,null)">Quitar</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="setBgSize" class="text-xs">
+                <option value="cover" ${!s.bgSize || s.bgSize === 'cover' ? 'selected' : ''}>Ajustar (Cover)</option>
+                <option value="contain" ${s.bgSize === 'contain' ? 'selected' : ''}>Completa (Contain)</option>
+                <option value="auto" ${s.bgSize === 'auto' ? 'selected' : ''}>Tamaño original</option>
+              </select>
+              <select id="setBgRepeat" class="text-xs">
+                <option value="no-repeat" ${!s.bgRepeat || s.bgRepeat === 'no-repeat' ? 'selected' : ''}>Sin repetir</option>
+                <option value="repeat" ${s.bgRepeat === 'repeat' ? 'selected' : ''}>Repetir mosaico</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-1">
+              <div class="flex justify-between text-[11px] text-slate-300">
+                <span>Oscurecido sobre fondo</span>
+                <b id="bgOverlayVal">${Math.round(overlayVal * 100)}%</b>
+              </div>
+              <input type="range" id="setBgOverlay" min="0.2" max="0.96" step="0.02" value="${overlayVal}" class="w-full accent-orange-500 cursor-pointer p-0 border-0 bg-transparent" oninput="document.getElementById('bgOverlayVal').textContent=Math.round(this.value*100)+'%'" />
+            </div>
+          </div>
+
+          <div class="card-inner md:col-span-2 flex flex-col gap-2.5">
+            <label class="text-xs font-bold text-slate-200">Fondo Exclusivo de la Categoría: <span class="accent-text">${cat?.name || ''}</span></label>
+            <input type="text" id="setCatBg" value="${cat?.bgUrl || ''}" placeholder="https://... o subí una imagen para ${cat?.name || ''}" class="text-xs w-full" />
+            <div class="flex flex-wrap gap-2">
+              <input type="file" id="setCatBgFile" accept="image/*" onchange="handleImageUpload('setCatBgFile','setCatBg',null,null)" class="text-[11px] flex-1 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:bg-slate-700 file:text-white file:text-[11px] file:font-semibold cursor-pointer" />
+              <button type="button" class="px-2.5 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-white text-[11px] font-semibold" onclick="clearImageField('setCatBg',null,null)">Quitar fondo de categoría</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="font-extrabold text-base mb-3">🎨 Colores y Temas Rápidos</h3>
+        <div class="flex flex-wrap gap-2 mb-4">
+          ${presets.map(pr => `
+            <button type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-600 hover:scale-105 transition flex items-center gap-1.5"
+              style="background:${pr.card}; color:${pr.text};"
+              onclick="applyPresetTheme('${pr.accent}','${pr.bg}','${pr.card}','${pr.text}')">
+              <span class="w-3 h-3 rounded-full inline-block" style="background:${pr.accent};"></span>
+              ${pr.name}
+            </button>
+          `).join('')}
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Color Principal / Acento</label><input type="color" id="setColor" value="${s.accentColor || '#f97316'}" class="h-10 p-1 cursor-pointer w-full" /></div>
+          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Fondo Base</label><input type="color" id="setBgColor" value="${bgColor}" class="h-10 p-1 cursor-pointer w-full" /></div>
+          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Color de Tarjetas</label><input type="color" id="setCardColor" value="${cardColor}" class="h-10 p-1 cursor-pointer w-full" /></div>
+          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Color de Texto</label><input type="color" id="setTextColor" value="${textColor}" class="h-10 p-1 cursor-pointer w-full" /></div>
+        </div>
+
+        <h3 class="font-extrabold text-base mb-3 pt-3 border-t border-slate-700">📝 Textos, Botones y Acceso</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Nombre del Club</label><input id="setClub" value="${s.clubName || ''}" /></div>
+          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Subtítulo / Lema</label><input id="setSub" value="${s.subtitle || ''}" /></div>
+          <div class="flex flex-col gap-1 sm:col-span-2"><label class="text-xs text-slate-400">Texto de Bienvenida</label><input id="setWel" value="${s.welcome || ''}" /></div>
+          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Título Pantalla de Acceso</label><input id="setGateTitle" value="${s.gateTitle || 'Acceso del Club'}" /></div>
+          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Nota / Pie Pantalla de Acceso</label><input id="setGateHint" value="${(s.gateHint || '').replace(/"/g, '&quot;')}" /></div>
+          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Texto Botón Entrenador</label><input id="setCoachBtnText" value="${s.coachBtnText || '🔐 Modo Entrenador'}" /></div>
+          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Texto Botón Bloquear</label><input id="setLockBtnText" value="${s.lockBtnText || '🔒 Bloquear'}" /></div>
+          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Email para Alertas</label><input id="setMail" value="${s.coachEmail || ''}" /></div>
+          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Contraseña General del Club</label><input id="setClubKey" value="${s.clubAccessKey || 'club2026'}" /></div>
+        </div>
+        <button type="button" class="accent-bg text-white font-bold text-xs px-5 py-2.5 rounded-xl transition" onclick="saveSettings()">💾 Guardar Cambios</button>
+      </div>
+    `;
+  }
+
+  function handleImageUpload(fileInputId, targetInputId, previewBoxId, fallbackEmoji) {
+    const fileInput = document.getElementById(fileInputId);
+    const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const target = document.getElementById(targetInputId);
+      if (target) target.value = reader.result;
+      if (previewBoxId) {
+        const box = document.getElementById(previewBoxId);
+        if (box) box.innerHTML = `<img src="${reader.result}" class="w-full h-full object-cover" />`;
+      }
+      showToast('Imagen cargada. Hacé clic en Guardar Cambios.', '🖼️');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearImageField(targetInputId, previewBoxId, fallbackEmoji) {
+    const target = document.getElementById(targetInputId);
+    if (target) target.value = '';
+    if (previewBoxId) {
+      const box = document.getElementById(previewBoxId);
+      if (box) box.innerHTML = fallbackEmoji || '🤾‍♀️';
+    }
+  }
+
+  function applyPresetTheme(accent, bg, card, text) {
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    setVal('setColor', accent);
+    setVal('setBgColor', bg);
+    setVal('setCardColor', card);
+    setVal('setTextColor', text);
+    showToast('Tema aplicado en el formulario. Hacé clic en Guardar Cambios.', '🎨');
+  }
+
   function saveSettings() {
     if (!isCoach()) return;
-    state.settings.clubName = document.getElementById('setClub').value.trim() || 'Handball Club';
-    state.settings.clubAccessKey = document.getElementById('setClubKey').value.trim() || 'club2026';
-    state.settings.accentColor = document.getElementById('setColor').value;
-    state.settings.logoUrl = document.getElementById('setLogo').value.trim();
+    const cat = getCat();
+    if (cat) {
+      cat.coachName = document.getElementById('setCoachName')?.value.trim() || cat.coachName;
+      cat.key = document.getElementById('setCatKey')?.value.trim() || cat.key;
+      cat.bgUrl = document.getElementById('setCatBg')?.value.trim() || '';
+    }
+    state.settings.clubName = document.getElementById('setClub')?.value || state.settings.clubName;
+    state.settings.subtitle = document.getElementById('setSub')?.value || '';
+    state.settings.welcome = document.getElementById('setWel')?.value || '';
+    state.settings.gateTitle = document.getElementById('setGateTitle')?.value.trim() || 'Acceso del Club';
+    state.settings.gateHint = document.getElementById('setGateHint')?.value.trim() || '';
+    state.settings.coachBtnText = document.getElementById('setCoachBtnText')?.value.trim() || '🔐 Modo Entrenador';
+    state.settings.lockBtnText = document.getElementById('setLockBtnText')?.value.trim() || '🔒 Bloquear';
+    state.settings.coachEmail = document.getElementById('setMail')?.value.trim() || state.settings.coachEmail;
+
+    const clubKeyEl = document.getElementById('setClubKey');
+    if (clubKeyEl) {
+      const nextKey = clubKeyEl.value.trim() || 'club2026';
+      state.settings.clubAccessKey = nextKey;
+      try { sessionStorage.setItem(GATE_SESSION_KEY, nextKey); } catch (e) {}
+    }
+
+    state.settings.logoEmoji = document.getElementById('setLogoEmoji')?.value.trim() || '🤾‍♀️';
+    state.settings.logoShape = document.getElementById('setLogoShape')?.value || 'rounded-xl';
+    state.settings.logoScale = document.getElementById('setLogoScale')?.value || 'normal';
+    state.settings.logoUrl = document.getElementById('setLogo')?.value.trim() || '';
+    state.settings.bgUrl = document.getElementById('setBg')?.value.trim() || '';
+    state.settings.bgSize = document.getElementById('setBgSize')?.value || 'cover';
+    state.settings.bgRepeat = document.getElementById('setBgRepeat')?.value || 'no-repeat';
+    state.settings.bgOverlayOpacity = Number(document.getElementById('setBgOverlay')?.value ?? 0.88);
+    state.settings.accentColor = document.getElementById('setColor')?.value || '#f97316';
+    state.settings.bgColor = document.getElementById('setBgColor')?.value || '#0f172a';
+    state.settings.cardColor = document.getElementById('setCardColor')?.value || '#1e293b';
+    state.settings.textColor = document.getElementById('setTextColor')?.value || '#f8fafc';
+
     saveState();
-    showToast('Configuración guardada');
+    showToast('Configuración guardada y sincronizada', '✨');
     renderAll();
   }
 
