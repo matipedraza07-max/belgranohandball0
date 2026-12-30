@@ -305,11 +305,11 @@
     clearTimeout(window.__toastTimer);
     window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 3000);
   }
-
-  function setSyncBadge(text, cls) {
+  function setSyncBadge(text, cls, title = '') {
     const el = document.getElementById('syncBadge');
     if (!el) return;
     el.textContent = text;
+    el.title = title || text;
     el.className = `inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${cls}`;
   }
 
@@ -416,14 +416,16 @@
   }
 
   async function initCloudSync() {
-    if (!window.supabase || !SUPABASE_CONFIG.url || !SUPABASE_CONFIG.anonKey || SUPABASE_CONFIG.anonKey.includes('PEGA_AQUI')) {
-      setSyncBadge('💾 Solo local', 'bg-slate-700/70 text-slate-300 border-slate-500/40');
+    const cleanKey = (SUPABASE_CONFIG.anonKey || '').trim();
+    const cleanUrl = (SUPABASE_CONFIG.url || '').trim();
+    if (!window.supabase || !cleanUrl || !cleanKey || cleanKey.includes('PEGA_AQUI')) {
+      setSyncBadge('💾 Solo local', 'bg-slate-700/70 text-slate-300 border-slate-500/40', 'Falta configurar SUPABASE_CONFIG.anonKey');
       return;
     }
 
     try {
-      supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
-      setSyncBadge('⏳ Conectando...', 'bg-amber-500/20 text-amber-300 border-amber-400/40');
+      supabaseClient = window.supabase.createClient(cleanUrl, cleanKey);
+      setSyncBadge('⏳ Conectando...', 'bg-amber-500/20 text-amber-300 border-amber-400/40', 'Conectando con Supabase');
 
       const { data, error } = await supabaseClient
         .from('club_state')
@@ -445,8 +447,7 @@
           .from('club_state')
           .upsert({ id: CLUB_ROW_ID, data: state, updated_at: new Date().toISOString() }, { onConflict: 'id' });
       }
-
-      setSyncBadge('☁️ En vivo', 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40');
+      setSyncBadge('☁️ En vivo', 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40', 'Sincronizado con Supabase');
 
       supabaseClient
         .channel('club_state_realtime')
@@ -459,12 +460,13 @@
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           isApplyingRemoteState = false;
           renderAll();
-          setSyncBadge('☁️ En vivo', 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40');
+          setSyncBadge('☁️ En vivo', 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40', 'Sincronizado con Supabase');
         })
         .subscribe();
     } catch (err) {
       console.error('Error iniciando Supabase:', err);
-      setSyncBadge('⚠️ Sin nube', 'bg-rose-500/20 text-rose-300 border-rose-400/40');
+      const msg = err?.message || String(err);
+      setSyncBadge('⚠️ Sin nube', 'bg-rose-500/20 text-rose-300 border-rose-400/40', msg);
     }
   }
 
