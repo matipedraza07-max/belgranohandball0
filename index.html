@@ -8,6 +8,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Fuentes públicas adicionales -->
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Lato:wght@400;700;900&family=Montserrat:wght@500;700;800;900&family=Oswald:wght@500;600;700&family=Pirata+One&family=Playfair+Display:wght@600;700;800;900&family=Poppins:wght@400;600;700;800;900&family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <!-- Supabase JS v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -20,11 +22,112 @@
       --accent: #f97316;
       --accent-hover: #ea580c;
       --border: #334155;
+      --radius-card: 18px;
+      --card-shadow: 0 18px 40px -18px rgba(2, 6, 23, 0.72);
+      --bg-blur: 0px;
+      --bg-position: center;
+      --font-body: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      --font-title: 'Montserrat', 'Inter', sans-serif;
+      --font-subtitle: 'Inter', system-ui, sans-serif;
+      --font-welcome: 'Poppins', 'Inter', sans-serif;
       --success: #22c55e;
       --danger: #ef4444;
       --warning: #eab308;
       --info: #3b82f6;
       --purple: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: var(--font-body);
+    }
+
+    #clubTitle { font-family: var(--font-title); }
+    #clubSubtitle { font-family: var(--font-subtitle); }
+    #welcomeBanner { font-family: var(--font-welcome); }
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(900px 420px at 12% -6%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 60%),
+        radial-gradient(750px 380px at 92% 0%, rgba(56, 189, 248, 0.12), transparent 58%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .overlay {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(var(--bg-blur, 0px));
+      padding-bottom: 64px;
+    }
+
+    select, input, textarea {
+      background: rgba(15, 23, 42, 0.88);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 13px;
+      font-size: 0.9rem;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
+    }
+
+    .accent-bg {
+      background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 72%, #facc15 28%));
+      box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--accent) 70%, transparent);
+    }
+    .accent-bg:hover {
+      background: linear-gradient(135deg, var(--accent-hover), var(--accent));
+      transform: translateY(-1px);
+    }
+    .accent-text { color: var(--accent); }
+
+    .card {
+      background: linear-gradient(160deg, color-mix(in srgb, var(--card-bg) 94%, #ffffff 6%), color-mix(in srgb, var(--card-bg) 88%, #020617 12%));
+      border: 1px solid color-mix(in srgb, var(--border) 82%, rgba(255,255,255,0.14));
+      border-radius: var(--radius-card);
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--card-shadow);
+      backdrop-filter: blur(10px);
+      animation: cardFadeIn 0.28s ease-out;
+    }
+
+    .card-inner {
+      background: rgba(15, 23, 42, 0.56);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: calc(var(--radius-card) - 4px);
+      padding: 15px;
+      transition: border-color 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
+    }
+    .card-inner:hover {
+      border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+    }
+
+    @keyframes cardFadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .tab-btn {
+      position: relative;
+      letter-spacing: -0.01em;
+    }
+    .tab-btn:hover {
+      transform: translateY(-1px);
+      border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
     }
 
     * {
@@ -452,15 +555,23 @@
     10: 'Súper intenso / Máximo'
   };
 
-  function getRpeBadge(rpe, attended = true) {
-    if (attended === false) return `<span class="text-[11px] text-slate-500">—</span>`;
-    if (rpe === null || rpe === undefined || rpe === '') return `<span class="text-[11px] text-slate-400">Sin RPE</span>`;
-    const n = Number(rpe);
-    let cls = 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
-    if (n >= 9) cls = 'bg-rose-500/20 text-rose-300 border border-rose-400/40';
-    else if (n >= 7) cls = 'bg-orange-500/20 text-orange-300 border border-orange-400/40';
-    else if (n >= 4) cls = 'bg-amber-500/20 text-amber-300 border border-amber-400/40';
-    return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${cls}" title="${RPE_LABELS[n] || ''}">RPE ${n}/10</span>`;
+  const PUBLIC_FONTS = [
+    { label: 'Inter (Moderna / UI)', value: "'Inter', system-ui, sans-serif" },
+    { label: 'Montserrat (Deportiva / Títulos)', value: "'Montserrat', 'Inter', sans-serif" },
+    { label: 'Poppins (Geométrica / Limpia)', value: "'Poppins', 'Inter', sans-serif" },
+    { label: 'Oswald (Impacto / Marcador)', value: "'Oswald', 'Inter', sans-serif" },
+    { label: 'Pirata One (Display / Decorativa)', value: "'Pirata One', 'Inter', sans-serif" },
+    { label: 'Roboto (Clásica / Lectura)', value: "'Roboto', 'Inter', sans-serif" },
+    { label: 'Lato (Amigable / Editorial)', value: "'Lato', 'Inter', sans-serif" },
+    { label: 'Playfair Display (Clásica Serif)', value: "'Playfair Display', Georgia, serif" },
+    { label: 'JetBrains Mono (Técnica / Monoespaciada)', value: "'JetBrains Mono', monospace" }
+  ];
+
+  function renderFontOptions(selectedValue) {
+    const current = selectedValue || PUBLIC_FONTS[0].value;
+    return PUBLIC_FONTS.map(f =>
+      `<option value="${f.value.replace(/"/g, '&quot;')}" ${f.value === current ? 'selected' : ''}>${f.label}</option>`
+    ).join('');
   }
 
   function updateRpeLabel(sliderId, labelId) {
@@ -670,6 +781,13 @@
     document.documentElement.style.setProperty('--bg-color', s.bgColor || '#0f172a');
     document.documentElement.style.setProperty('--card-bg', s.cardColor || '#1e293b');
     document.documentElement.style.setProperty('--text-main', s.textColor || '#f8fafc');
+    document.documentElement.style.setProperty('--radius-card', s.cardRadius || '18px');
+    document.documentElement.style.setProperty('--bg-blur', `${Number(s.bgBlur || 0)}px`);
+    document.documentElement.style.setProperty('--bg-position', s.bgPosition || 'center');
+    document.documentElement.style.setProperty('--font-body', s.fontBody || "'Inter', system-ui, sans-serif");
+    document.documentElement.style.setProperty('--font-title', s.fontTitle || "'Montserrat', 'Inter', sans-serif");
+    document.documentElement.style.setProperty('--font-subtitle', s.fontSubtitle || "'Inter', system-ui, sans-serif");
+    document.documentElement.style.setProperty('--font-welcome', s.fontWelcome || "'Poppins', 'Inter', sans-serif");
     document.body.style.color = s.textColor || '#f8fafc';
 
     document.getElementById('clubTitle').textContent = s.clubName || 'Handball Club';
@@ -689,7 +807,8 @@
     if (logoEl) {
       const shape = s.logoShape || 'rounded-xl';
       const sizeCls = s.logoScale === 'large' ? 'w-14 h-14 text-3xl' : (s.logoScale === 'compact' ? 'w-9 h-9 text-lg' : 'w-11 h-11 text-2xl');
-      logoEl.className = `${sizeCls} ${shape} accent-bg flex items-center justify-center font-bold overflow-hidden shrink-0 shadow-md`;
+      const ringCls = s.logoRing ? 'ring-2 ring-white/40 shadow-lg' : 'shadow-md';
+      logoEl.className = `${sizeCls} ${shape} ${ringCls} accent-bg flex items-center justify-center font-black overflow-hidden shrink-0 transition-all`;
       const fallbackEmoji = s.logoEmoji || '🤾‍♀️';
       logoEl.innerHTML = s.logoUrl
         ? `<img src="${s.logoUrl}" alt="Logo" class="w-full h-full object-cover" onerror="this.parentElement.textContent='${fallbackEmoji}'">`
@@ -700,6 +819,7 @@
     document.body.style.backgroundImage = activeBg ? `url('${activeBg}')` : 'none';
     document.body.style.backgroundSize = s.bgSize || 'cover';
     document.body.style.backgroundRepeat = s.bgRepeat || 'no-repeat';
+    document.body.style.backgroundPosition = s.bgPosition || 'center';
 
     const overlayEl = document.querySelector('.overlay');
     if (overlayEl) {
@@ -1638,15 +1758,28 @@
     const cardColor = s.cardColor || '#1e293b';
     const textColor = s.textColor || '#f8fafc';
     const overlayVal = Number.isFinite(Number(s.bgOverlayOpacity)) ? Number(s.bgOverlayOpacity) : 0.88;
+    const blurVal = Number.isFinite(Number(s.bgBlur)) ? Number(s.bgBlur) : 0;
     const presets = [
       { name: 'Naranja Handball', accent: '#f97316', bg: '#0f172a', card: '#1e293b', text: '#f8fafc' },
       { name: 'Azul Noche',       accent: '#3b82f6', bg: '#0a0f1c', card: '#162036', text: '#f8fafc' },
       { name: 'Verde Club',       accent: '#10b981', bg: '#071a14', card: '#112e24', text: '#f0fdf4' },
       { name: 'Rojo Pasión',      accent: '#ef4444', bg: '#1a0b0e', card: '#2d1419', text: '#fef2f2' },
-      { name: 'Violeta',          accent: '#a855f7', bg: '#130b20', card: '#221536', text: '#faf5ff' }
+      { name: 'Violeta',          accent: '#a855f7', bg: '#130b20', card: '#221536', text: '#faf5ff' },
+      { name: 'Dorado Élite',     accent: '#eab308', bg: '#12100a', card: '#242014', text: '#fefce8' }
     ];
 
     el.innerHTML = `
+      <div class="card border-orange-500/30">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-orange-500/20 text-orange-300 border border-orange-400/30 mb-1.5">Studio Pro</span>
+            <h2 class="text-lg sm:text-xl font-black">🎨 Estudio de Personalización — ${cat?.name || ''}</h2>
+            <p class="text-xs text-slate-400">Configurá identidad, logo, fondos por categoría, paleta, bordes, textos y accesos.</p>
+          </div>
+          <button type="button" class="accent-bg text-white font-bold text-xs px-5 py-2.5 rounded-xl transition" onclick="saveSettings()">💾 Guardar y Publicar</button>
+        </div>
+      </div>
+
       <div class="card">
         <h3 class="font-extrabold text-base mb-3">🧑‍🏫 Entrenador y Clave — ${cat?.name || ''}</h3>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1665,16 +1798,17 @@
         <h3 class="font-extrabold text-base mb-3">🖼️ Logo del Club y Fondos de Pantalla</h3>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="card-inner flex flex-col gap-2.5">
-            <label class="text-xs font-bold text-slate-200">Logo del Club (Emoji/Texto, URL o Archivo)</label>
+            <label class="text-xs font-bold text-slate-200">Identidad del Logo (Emoji/Sigla, URL o Archivo)</label>
             <div class="flex items-center gap-3">
-              <div id="logoPreviewBox" class="w-14 h-14 ${s.logoShape || 'rounded-xl'} accent-bg flex items-center justify-center text-2xl overflow-hidden shrink-0 border border-slate-600">
+              <div id="logoPreviewBox" class="w-16 h-16 ${s.logoShape || 'rounded-xl'} ${s.logoRing ? 'ring-2 ring-white/40' : ''} accent-bg flex items-center justify-center text-3xl overflow-hidden shrink-0 border border-slate-600">
                 ${s.logoUrl ? `<img src="${s.logoUrl}" class="w-full h-full object-cover" />` : (s.logoEmoji || '🤾‍♀️')}
               </div>
               <div class="flex flex-col gap-1.5 flex-1">
                 <div class="grid grid-cols-3 gap-1.5">
-                  <input type="text" id="setLogoEmoji" value="${s.logoEmoji || '🤾‍♀️'}" placeholder="Emoji" class="text-xs" />
+                  <input type="text" id="setLogoEmoji" value="${s.logoEmoji || '🤾‍♀️'}" placeholder="Emoji/CAB" class="text-xs" />
                   <select id="setLogoShape" class="text-xs">
                     <option value="rounded-xl" ${s.logoShape === 'rounded-xl' ? 'selected' : ''}>Cuadrado suave</option>
+                    <option value="rounded-2xl" ${s.logoShape === 'rounded-2xl' ? 'selected' : ''}>Escudo redondeado</option>
                     <option value="rounded-full" ${s.logoShape === 'rounded-full' ? 'selected' : ''}>Circular</option>
                     <option value="rounded-none" ${s.logoShape === 'rounded-none' ? 'selected' : ''}>Recto</option>
                   </select>
@@ -1684,6 +1818,10 @@
                     <option value="large" ${s.logoScale === 'large' ? 'selected' : ''}>Grande</option>
                   </select>
                 </div>
+                <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer py-0.5">
+                  <input type="checkbox" id="setLogoRing" class="accent-orange-500 w-4 h-4" ${s.logoRing ? 'checked' : ''} />
+                  <span>Borde luminoso alrededor del logo</span>
+                </label>
                 <input type="text" id="setLogo" value="${s.logoUrl || ''}" placeholder="https://... o subí una imagen" class="text-xs w-full" />
                 <div class="flex flex-wrap gap-2">
                   <input type="file" id="setLogoFile" accept="image/*" onchange="handleImageUpload('setLogoFile','setLogo','logoPreviewBox',document.getElementById('setLogoEmoji')?.value || '🤾‍♀️')" class="text-[11px] flex-1 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:bg-slate-700 file:text-white file:text-[11px] file:font-semibold cursor-pointer" />
@@ -1700,23 +1838,37 @@
               <input type="file" id="setBgFile" accept="image/*" onchange="handleImageUpload('setBgFile','setBg',null,null)" class="text-[11px] flex-1 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:bg-slate-700 file:text-white file:text-[11px] file:font-semibold cursor-pointer" />
               <button type="button" class="px-2.5 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-white text-[11px] font-semibold" onclick="clearImageField('setBg',null,null)">Quitar</button>
             </div>
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid grid-cols-3 gap-2">
               <select id="setBgSize" class="text-xs">
-                <option value="cover" ${!s.bgSize || s.bgSize === 'cover' ? 'selected' : ''}>Ajustar (Cover)</option>
-                <option value="contain" ${s.bgSize === 'contain' ? 'selected' : ''}>Completa (Contain)</option>
-                <option value="auto" ${s.bgSize === 'auto' ? 'selected' : ''}>Tamaño original</option>
+                <option value="cover" ${!s.bgSize || s.bgSize === 'cover' ? 'selected' : ''}>Cover</option>
+                <option value="contain" ${s.bgSize === 'contain' ? 'selected' : ''}>Contain</option>
+                <option value="auto" ${s.bgSize === 'auto' ? 'selected' : ''}>Original</option>
+              </select>
+              <select id="setBgPosition" class="text-xs">
+                <option value="center" ${!s.bgPosition || s.bgPosition === 'center' ? 'selected' : ''}>Centro</option>
+                <option value="top" ${s.bgPosition === 'top' ? 'selected' : ''}>Arriba</option>
+                <option value="bottom" ${s.bgPosition === 'bottom' ? 'selected' : ''}>Abajo</option>
               </select>
               <select id="setBgRepeat" class="text-xs">
                 <option value="no-repeat" ${!s.bgRepeat || s.bgRepeat === 'no-repeat' ? 'selected' : ''}>Sin repetir</option>
-                <option value="repeat" ${s.bgRepeat === 'repeat' ? 'selected' : ''}>Repetir mosaico</option>
+                <option value="repeat" ${s.bgRepeat === 'repeat' ? 'selected' : ''}>Mosaico</option>
               </select>
             </div>
-            <div class="flex flex-col gap-1">
-              <div class="flex justify-between text-[11px] text-slate-300">
-                <span>Oscurecido sobre fondo</span>
-                <b id="bgOverlayVal">${Math.round(overlayVal * 100)}%</b>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="flex flex-col gap-1">
+                <div class="flex justify-between text-[11px] text-slate-300">
+                  <span>Oscurecido</span>
+                  <b id="bgOverlayVal">${Math.round(overlayVal * 100)}%</b>
+                </div>
+                <input type="range" id="setBgOverlay" min="0.2" max="0.96" step="0.02" value="${overlayVal}" class="w-full accent-orange-500 cursor-pointer p-0 border-0 bg-transparent" oninput="document.getElementById('bgOverlayVal').textContent=Math.round(this.value*100)+'%'" />
               </div>
-              <input type="range" id="setBgOverlay" min="0.2" max="0.96" step="0.02" value="${overlayVal}" class="w-full accent-orange-500 cursor-pointer p-0 border-0 bg-transparent" oninput="document.getElementById('bgOverlayVal').textContent=Math.round(this.value*100)+'%'" />
+              <div class="flex flex-col gap-1">
+                <div class="flex justify-between text-[11px] text-slate-300">
+                  <span>Desenfoque</span>
+                  <b id="bgBlurVal">${blurVal}px</b>
+                </div>
+                <input type="range" id="setBgBlur" min="0" max="16" step="1" value="${blurVal}" class="w-full accent-orange-500 cursor-pointer p-0 border-0 bg-transparent" oninput="document.getElementById('bgBlurVal').textContent=this.value+'px'" />
+              </div>
             </div>
           </div>
 
@@ -1732,7 +1884,7 @@
       </div>
 
       <div class="card">
-        <h3 class="font-extrabold text-base mb-3">🎨 Colores y Temas Rápidos</h3>
+        <h3 class="font-extrabold text-base mb-3">🎨 Paleta, Geometría y Temas Rápidos</h3>
         <div class="flex flex-wrap gap-2 mb-4">
           ${presets.map(pr => `
             <button type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-600 hover:scale-105 transition flex items-center gap-1.5"
@@ -1743,11 +1895,19 @@
             </button>
           `).join('')}
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
-          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Color Principal / Acento</label><input type="color" id="setColor" value="${s.accentColor || '#f97316'}" class="h-10 p-1 cursor-pointer w-full" /></div>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-5">
+          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Acento</label><input type="color" id="setColor" value="${s.accentColor || '#f97316'}" class="h-10 p-1 cursor-pointer w-full" /></div>
           <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Fondo Base</label><input type="color" id="setBgColor" value="${bgColor}" class="h-10 p-1 cursor-pointer w-full" /></div>
-          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Color de Tarjetas</label><input type="color" id="setCardColor" value="${cardColor}" class="h-10 p-1 cursor-pointer w-full" /></div>
-          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Color de Texto</label><input type="color" id="setTextColor" value="${textColor}" class="h-10 p-1 cursor-pointer w-full" /></div>
+          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Tarjetas</label><input type="color" id="setCardColor" value="${cardColor}" class="h-10 p-1 cursor-pointer w-full" /></div>
+          <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Texto</label><input type="color" id="setTextColor" value="${textColor}" class="h-10 p-1 cursor-pointer w-full" /></div>
+          <div class="flex flex-col gap-1 col-span-2 sm:col-span-1">
+            <label class="text-xs text-slate-400">Bordes de Tarjetas</label>
+            <select id="setCardRadius" class="h-10 text-xs">
+              <option value="10px" ${s.cardRadius === '10px' ? 'selected' : ''}>Compactos</option>
+              <option value="18px" ${!s.cardRadius || s.cardRadius === '18px' ? 'selected' : ''}>Deportivos</option>
+              <option value="26px" ${s.cardRadius === '26px' ? 'selected' : ''}>Muy redondeados</option>
+            </select>
+          </div>
         </div>
 
         <h3 class="font-extrabold text-base mb-3 pt-3 border-t border-slate-700">📝 Textos, Botones y Acceso</h3>
@@ -1755,6 +1915,24 @@
           <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Nombre del Club</label><input id="setClub" value="${s.clubName || ''}" /></div>
           <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Subtítulo / Lema</label><input id="setSub" value="${s.subtitle || ''}" /></div>
           <div class="flex flex-col gap-1 sm:col-span-2"><label class="text-xs text-slate-400">Texto de Bienvenida</label><input id="setWel" value="${s.welcome || ''}" /></div>
+
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-slate-400">Fuente — Título del Club</label>
+            <select id="setFontTitle" class="text-xs">${renderFontOptions(s.fontTitle || "'Montserrat', 'Inter', sans-serif")}</select>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-slate-400">Fuente — Subtítulo / Lema</label>
+            <select id="setFontSubtitle" class="text-xs">${renderFontOptions(s.fontSubtitle || "'Inter', system-ui, sans-serif")}</select>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-slate-400">Fuente — Banner de Bienvenida</label>
+            <select id="setFontWelcome" class="text-xs">${renderFontOptions(s.fontWelcome || "'Poppins', 'Inter', sans-serif")}</select>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-slate-400">Fuente — App y Tarjetas</label>
+            <select id="setFontBody" class="text-xs">${renderFontOptions(s.fontBody || "'Inter', system-ui, sans-serif")}</select>
+          </div>
+
           <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Título Pantalla de Acceso</label><input id="setGateTitle" value="${s.gateTitle || 'Acceso del Club'}" /></div>
           <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Nota / Pie Pantalla de Acceso</label><input id="setGateHint" value="${(s.gateHint || '').replace(/"/g, '&quot;')}" /></div>
           <div class="flex flex-col gap-1"><label class="text-xs text-slate-400">Texto Botón Entrenador</label><input id="setCoachBtnText" value="${s.coachBtnText || '🔐 Modo Entrenador'}" /></div>
@@ -1813,6 +1991,10 @@
     state.settings.clubName = document.getElementById('setClub')?.value || state.settings.clubName;
     state.settings.subtitle = document.getElementById('setSub')?.value || '';
     state.settings.welcome = document.getElementById('setWel')?.value || '';
+    state.settings.fontTitle = document.getElementById('setFontTitle')?.value || "'Montserrat', 'Inter', sans-serif";
+    state.settings.fontSubtitle = document.getElementById('setFontSubtitle')?.value || "'Inter', system-ui, sans-serif";
+    state.settings.fontWelcome = document.getElementById('setFontWelcome')?.value || "'Poppins', 'Inter', sans-serif";
+    state.settings.fontBody = document.getElementById('setFontBody')?.value || "'Inter', system-ui, sans-serif";
     state.settings.gateTitle = document.getElementById('setGateTitle')?.value.trim() || 'Acceso del Club';
     state.settings.gateHint = document.getElementById('setGateHint')?.value.trim() || '';
     state.settings.coachBtnText = document.getElementById('setCoachBtnText')?.value.trim() || '🔐 Modo Entrenador';
@@ -1829,11 +2011,15 @@
     state.settings.logoEmoji = document.getElementById('setLogoEmoji')?.value.trim() || '🤾‍♀️';
     state.settings.logoShape = document.getElementById('setLogoShape')?.value || 'rounded-xl';
     state.settings.logoScale = document.getElementById('setLogoScale')?.value || 'normal';
+    state.settings.logoRing = !!document.getElementById('setLogoRing')?.checked;
     state.settings.logoUrl = document.getElementById('setLogo')?.value.trim() || '';
     state.settings.bgUrl = document.getElementById('setBg')?.value.trim() || '';
     state.settings.bgSize = document.getElementById('setBgSize')?.value || 'cover';
+    state.settings.bgPosition = document.getElementById('setBgPosition')?.value || 'center';
     state.settings.bgRepeat = document.getElementById('setBgRepeat')?.value || 'no-repeat';
     state.settings.bgOverlayOpacity = Number(document.getElementById('setBgOverlay')?.value ?? 0.88);
+    state.settings.bgBlur = Number(document.getElementById('setBgBlur')?.value ?? 0);
+    state.settings.cardRadius = document.getElementById('setCardRadius')?.value || '18px';
     state.settings.accentColor = document.getElementById('setColor')?.value || '#f97316';
     state.settings.bgColor = document.getElementById('setBgColor')?.value || '#0f172a';
     state.settings.cardColor = document.getElementById('setCardColor')?.value || '#1e293b';
