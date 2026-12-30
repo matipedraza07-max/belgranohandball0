@@ -1,35 +1,310 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Handball Club - Gestión y Asistencia</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <!-- Supabase JS v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- Google Fonts: Inter -->
-<!-- ... existing code ... -->
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --card-bg-2: #273549;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #f97316;
+      --accent-hover: #ea580c;
+      --border: #334155;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #eab308;
+      --info: #3b82f6;
+      --purple: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      min-height: 100vh;
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+    }
+
+    .overlay {
+      min-height: 100vh;
+      background: rgba(15, 23, 42, 0.88);
+      padding-bottom: 64px;
+    }
+
+    select, input, textarea {
+      background: #0f172a;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      outline: 2px solid var(--accent);
+      border-color: transparent;
+    }
+
+    .accent-bg { background-color: var(--accent); }
+    .accent-bg:hover { background-color: var(--accent-hover); }
+    .accent-text { color: var(--accent); }
+
+    .card {
+      background: rgba(30, 41, 59, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .card-inner {
+      background: var(--card-bg-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .st-btn {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border-radius: 8px;
+      background: #0f172a;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      transition: all 0.15s ease;
+    }
+    .st-btn:not(:disabled):hover { border-color: #64748b; color: #fff; }
+    .st-btn.active-P  { background: var(--success); color: #052e16; border-color: var(--success); }
+    .st-btn.active-A  { background: var(--danger);  color: #fff;    border-color: var(--danger); }
+    .st-btn.active-R  { background: var(--warning); color: #422006; border-color: var(--warning); }
+    .st-btn.active-PE { background: var(--info);    color: #fff;    border-color: var(--info); }
+    .st-btn.active-L  { background: var(--purple);  color: #fff;    border-color: var(--purple); }
+
+    .bar-bg {
+      height: 10px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #fbbf24);
+      border-radius: 999px;
+      transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .clickable {
+      cursor: pointer;
+      text-decoration: underline dotted var(--accent);
+      text-underline-offset: 3px;
+    }
+    .clickable:hover { color: var(--accent); }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .podium-gold {
+      background: linear-gradient(180deg, rgba(250, 204, 21, 0.22) 0%, rgba(30, 41, 59, 0.96) 100%);
+      border: 1px solid rgba(250, 204, 21, 0.55);
+    }
+    .podium-silver {
+      background: linear-gradient(180deg, rgba(203, 213, 225, 0.20) 0%, rgba(30, 41, 59, 0.96) 100%);
+      border: 1px solid rgba(203, 213, 225, 0.45);
+    }
+    .podium-bronze {
+      background: linear-gradient(180deg, rgba(217, 119, 6, 0.22) 0%, rgba(30, 41, 59, 0.96) 100%);
+      border: 1px solid rgba(217, 119, 6, 0.45);
+    }
+  </style>
+</head>
+<body>
+<div class="overlay">
+  <!-- Header Fijo -->
+  <header class="sticky top-0 z-40 border-b border-slate-700/80 bg-slate-900/95 backdrop-blur-md px-4 py-3">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div id="headerLogo" class="w-11 h-11 rounded-xl accent-bg flex items-center justify-center text-2xl font-bold overflow-hidden shrink-0 shadow-md">
+          🤾‍♀️
+        </div>
+        <div>
+          <h1 id="clubTitle" class="text-lg sm:text-xl font-extrabold leading-tight">Handball Club</h1>
+          <p id="clubSubtitle" class="text-xs text-slate-400">Garra, equipo y compromiso en cada entrenamiento</p>
+        </div>
+      </div>
+
       <div class="flex flex-wrap items-center gap-2">
         <select id="categorySelect" title="Seleccionar Categoría" class="text-xs sm:text-sm font-semibold"></select>
-        <span id="syncBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-700/80 text-slate-300 border border-slate-600">
+        <span id="syncBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-700/70 text-slate-300 border border-slate-500/40">
           💾 Solo local
         </span>
         <span id="roleBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-500/20 text-blue-300 border border-blue-400/40">
           Vista Jugadora / Pública
         </span>
-<!-- ... existing code ... -->
-  window.onload = function () {
-    renderAll();
-    checkClubGate();
-  };
-</script>
+        <button id="authBtn" type="button" class="accent-bg text-white font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5">
+          🔐 Modo Entrenador
+        </button>
+        <button id="lockGateBtn" type="button" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs sm:text-sm px-3 py-2 rounded-xl border border-slate-600 transition" onclick="lockClubGate()">
+          🔒 Bloquear
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 pt-5">
+    <div id="welcomeBanner" class="rounded-2xl px-4 py-3 mb-5 text-sm border border-orange-500/40 bg-gradient-to-r from-orange-500/20 to-slate-800/90 text-slate-100"></div>
+
+    <nav id="tabsBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar border-b border-slate-700 pb-3 mb-5">
+      <button type="button" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 transition" data-tab="general">📊 General / Categorías</button>
+      <button type="button" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 transition" data-tab="asistencia">📋 Asistencia</button>
+      <button type="button" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 transition" data-tab="top5">🏆 Top 5 Mensual</button>
+      <button type="button" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 transition" data-tab="fisico">💪 Entrenamiento Físico</button>
+      <button type="button" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 transition" data-tab="convocatoria">📣 Convocatoria</button>
+      <button type="button" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 transition" data-tab="partidos">⚽ Partidos</button>
+      <button type="button" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 transition" data-tab="mensajes">💬 Mensajes Privados</button>
+      <button type="button" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 transition" data-tab="plantel">👥 Plantel</button>
+      <button type="button" class="tab-btn coach-only shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 transition" data-tab="alertas">📧 Alertas Email</button>
+      <button type="button" class="tab-btn coach-only shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-800 text-slate-300 transition" data-tab="personalizar">🎨 Personalizar</button>
+    </nav>
+
+    <section id="tabContent"></section>
+  </main>
+</div>
+
+<!-- Acceso General -->
+<div class="modal-backdrop" id="gateModal" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 max-w-md w-full shadow-2xl">
+    <div class="flex items-center gap-3 mb-3">
+      <div class="w-11 h-11 rounded-xl accent-bg flex items-center justify-center text-2xl">🔒</div>
+      <div>
+        <h2 id="gateTitle" class="text-lg font-extrabold leading-tight">Acceso del Club</h2>
+        <p class="text-xs text-slate-400">Exclusivo para jugadoras y cuerpo técnico</p>
+      </div>
+    </div>
+    <p class="text-xs text-slate-300 mb-4">Ingresá la contraseña general del club para ver asistencias, convocatorias, partidos y cargar tu Gym.</p>
+    <div class="flex flex-col gap-1.5 mb-2">
+      <label class="text-xs font-semibold text-slate-300" for="gateKeyInput">Contraseña general</label>
+      <input type="password" id="gateKeyInput" placeholder="Ej: club2026" class="w-full" onkeydown="if(event.key==='Enter') submitClubGate();" />
+    </div>
+    <p id="gateError" class="text-rose-400 text-xs font-semibold mb-3 min-h-[16px]"></p>
+    <div class="flex justify-end gap-2">
+      <button type="button" class="px-4 py-2 rounded-xl text-xs font-bold accent-bg text-white transition" onclick="submitClubGate()">Entrar a la App</button>
+    </div>
+    <p class="text-[11px] text-slate-400 mt-4 pt-3 border-t border-slate-700">
+      Clave general por defecto: <b class="text-slate-200">club2026</b>
+    </p>
+  </div>
+</div>
+
+<!-- Modal Modo Entrenador -->
+<div class="modal-backdrop" id="authModal">
+  <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 max-w-md w-full shadow-2xl">
+    <h3 class="text-lg font-extrabold mb-1">🔐 Modo Entrenador</h3>
+    <p class="text-xs text-slate-400 mb-4" id="authModalDesc"></p>
+    <div class="flex flex-col gap-1.5 mb-3">
+      <label class="text-xs font-semibold text-slate-300">Categoría a editar</label>
+      <select id="authCatSelect" class="w-full"></select>
+    </div>
+    <div class="flex flex-col gap-1.5 mb-2">
+      <label class="text-xs font-semibold text-slate-300">Clave de acceso del entrenador titular</label>
+      <input type="password" id="coachKeyInput" placeholder="Ingresá la clave de esta categoría" class="w-full" onkeydown="if(event.key==='Enter') submitCoachAuth();" />
+    </div>
+    <p id="authError" class="text-rose-400 text-xs font-semibold mb-3 min-h-[16px]"></p>
+    <div class="flex justify-end gap-2">
+      <button type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-white transition" onclick="closeModal('authModal')">Cancelar</button>
+      <button type="button" class="px-4 py-2 rounded-xl text-xs font-bold accent-bg text-white transition" onclick="submitCoachAuth()">Activar Modo Entrenador</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Ficha Jugadora -->
+<div class="modal-backdrop" id="playerModal">
+  <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+    <div class="flex items-center justify-between gap-2 mb-4 pb-2 border-b border-slate-700">
+      <h3 id="pmTitle" class="text-lg font-extrabold">Detalle de Jugadora</h3>
+      <button type="button" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold" onclick="closeModal('playerModal')">✖</button>
+    </div>
+    <div id="pmBody"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white border border-slate-600 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold shadow-2xl flex items-center gap-2">
+  <span id="toastIcon">✅</span>
+  <span id="toastMsg">Listo</span>
+</div>
+
 <script>
-  const CLUB_ROW_ID = 'main';
+  // Configuración de Supabase (reemplazá anonKey por tu clave pública de API Keys)
   const SUPABASE_CONFIG = {
     url: 'https://dxosouuirxtwccwokocd.supabase.co',
-    anonKey: 'sb_publishable_2vz71is09cXxN8tAF1RXrw_kCmNGPb1'
+    anonKey: 'PEGA_AQUI_TU_ANON_KEY'
+  };
+  const CLUB_ROW_ID = 'main';
+
+  const STORAGE_KEY = 'handball_club_app_v5';
+  const GATE_SESSION_KEY = 'handball_club_gate_ok_v5';
+  const COACH_ONLY_TABS = new Set(['alertas', 'personalizar']);
+
+  const STATUS_META = {
+    P:  { label: 'Presente',  short: 'P',  weight: 1,    badgeClass: 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' },
+    R:  { label: 'Retardo',   short: 'R',  weight: 0.75, badgeClass: 'bg-amber-500/20 text-amber-300 border border-amber-400/30' },
+    PE: { label: 'Permiso',   short: 'PE', weight: 0.5,  badgeClass: 'bg-blue-500/20 text-blue-300 border border-blue-400/30' },
+    L:  { label: 'Lesionada', short: 'L',  weight: 0.5,  badgeClass: 'bg-purple-500/20 text-purple-300 border border-purple-400/30' },
+    A:  { label: 'Ausente',   short: 'A',  weight: 0,    badgeClass: 'bg-rose-500/20 text-rose-300 border border-rose-400/30' }
   };
 
-  let supabaseClient = null;
-  let isApplyingRemoteState = false;
-  let saveDebounceTimer = null;
+  function todayISO() { return new Date().toISOString().slice(0, 10); }
+  function currentMonthISO() { return todayISO().slice(0, 7); }
+  function daysAgoISO(n) {
+    const d = new Date();
+    d.setDate(d.getDate() - n);
+    return d.toISOString().slice(0, 10);
+  }
+  function daysAheadISO(n) {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    return d.toISOString().slice(0, 10);
+  }
+
+  function showToast(msg, icon = '✅') {
+    const t = document.getElementById('toast');
+    document.getElementById('toastIcon').textContent = icon;
+    document.getElementById('toastMsg').textContent = msg;
+    t.classList.remove('hidden');
+    clearTimeout(window.__toastTimer);
+    window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 3000);
+  }
 
   function setSyncBadge(text, cls) {
     const el = document.getElementById('syncBadge');
@@ -38,79 +313,90 @@
     el.className = `inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${cls}`;
   }
 
-  function mergeWithDefaultState(parsed) {
-    return {
-      ...JSON.parse(JSON.stringify(DEFAULT_DATA)),
-      ...(parsed || {}),
-      settings: { ...DEFAULT_DATA.settings, ...((parsed && parsed.settings) || {}) }
-    };
+  function getEmojiForPct(pct) {
+    if (pct >= 100) return '🔥🏆';
+    if (pct >= 90)  return '🌟🥇';
+    if (pct >= 80)  return '😄💪';
+    if (pct >= 70)  return '🙂👍';
+    if (pct >= 60)  return '😐📈';
+    if (pct >= 45)  return '😕⚠️';
+    if (pct >= 30)  return '😟📉';
+    if (pct >= 15)  return '😣🚨';
+    if (pct > 0)    return '😭💔';
+    return '👻❌';
   }
 
-  async function initCloudSync() {
-    if (!SUPABASE_CONFIG.url || !SUPABASE_CONFIG.anonKey || SUPABASE_CONFIG.anonKey === 'PEGA_AQUI_TU_ANON_KEY' || !window.supabase) {
-      setSyncBadge('💾 Solo local', 'bg-slate-700/80 text-slate-300 border-slate-600');
-      return;
-    }
+  const DEFAULT_DATA = {
+    settings: {
+      clubName: 'Handball Club',
+      subtitle: 'Garra, equipo y compromiso en cada entrenamiento',
+      welcome: '¡Bienvenidas! Seleccioná tu categoría arriba para ver asistencias, el Top 5 mensual, convocatorias, partidos y cargar tu Gym.',
+      accentColor: '#f97316',
+      bgUrl: '',
+      logoUrl: '',
+      coachEmail: 'entrenador@handballclub.com',
+      clubAccessKey: 'club2026'
+    },
+    categories: [
+      { id: 'mayores',   name: 'Mayores / Primera',  coachName: 'Entrenador Titular', key: 'may1' },
+      { id: 'juveniles', name: 'Juveniles',          coachName: 'Entrenador Titular', key: 'juv2' },
+      { id: 'cadetes',   name: 'Cadetes',            coachName: 'Entrenador Titular', key: 'cad3' },
+      { id: 'infantil',  name: 'Infantil / Menores', coachName: 'Matías',             key: 'inf4' }
+    ],
+    players: [
+      { id: 'p1',  catId: 'mayores',   name: 'Camila López',    active: true },
+      { id: 'p2',  catId: 'mayores',   name: 'Sofía Martínez',  active: true },
+      { id: 'p3',  catId: 'mayores',   name: 'Valentina Gómez', active: true },
+      { id: 'p4',  catId: 'mayores',   name: 'Lucía Fernández', active: true },
+      { id: 'p5',  catId: 'mayores',   name: 'Julieta Morales', active: true },
+      { id: 'p7',  catId: 'juveniles', name: 'Julieta Díaz',    active: true },
+      { id: 'p8',  catId: 'juveniles', name: 'Agustina Torres', active: true },
+      { id: 'p9',  catId: 'juveniles', name: 'Micaela Ruiz',    active: true },
+      { id: 'p10', catId: 'cadetes',   name: 'Renata Silva',    active: true },
+      { id: 'p11', catId: 'cadetes',   name: 'Abril Romero',    active: true },
+      { id: 'p12', catId: 'infantil',  name: 'Zoe Álvarez',     active: true },
+      { id: 'p13', catId: 'infantil',  name: 'Emma Castro',     active: true }
+    ],
+    attendance: {},
+    gymLogs: [],
+    callups: {},
+    matches: [],
+    messages: []
+  };
+
+  function loadState() {
     try {
-      supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
-      setSyncBadge('🔄 Conectando...', 'bg-sky-500/20 text-sky-300 border-sky-400/40');
-
-      const { data, error } = await supabaseClient
-        .from('club_state')
-        .select('data')
-        .eq('id', CLUB_ROW_ID)
-        .maybeSingle();
-
-      if (error) throw error;
-
-      if (data && data.data) {
-        isApplyingRemoteState = true;
-        state = mergeWithDefaultState(data.data);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        isApplyingRemoteState = false;
-        renderAll();
-        checkClubGate();
-      } else {
-        await supabaseClient
-          .from('club_state')
-          .upsert({ id: CLUB_ROW_ID, data: state, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (!parsed.callups) parsed.callups = {};
+        return parsed;
       }
-
-      supabaseClient
-        .channel('club-state-realtime')
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'club_state', filter: `id=eq.${CLUB_ROW_ID}` },
-          (payload) => {
-            const nextData = payload?.new?.data;
-            if (!nextData) return;
-            isApplyingRemoteState = true;
-            state = mergeWithDefaultState(nextData);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-            isApplyingRemoteState = false;
-            renderAll();
-            checkClubGate();
-            showToast('Datos actualizados en tiempo real', '☁️');
-          }
-        )
-        .subscribe((status) => {
-          if (status === 'SUBSCRIBED') {
-            setSyncBadge('☁️ En vivo', 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40');
-          }
-        });
-    } catch (err) {
-      console.error('Error iniciando Supabase Realtime:', err);
-      setSyncBadge('⚠️ Sin nube', 'bg-rose-500/20 text-rose-300 border-rose-400/40');
+    } catch (e) {
+      console.error('Error leyendo localStorage:', e);
     }
+    return JSON.parse(JSON.stringify(DEFAULT_DATA));
   }
 
-  const __baseSaveState = typeof saveState === 'function' ? saveState : null;
+  let state = loadState();
+  let currentCatId = state.categories[0]?.id || 'mayores';
+  let currentTab = 'general';
+  let unlockedCats = {};
+  let selectedDate = todayISO();
+  let selectedMonth = currentMonthISO();
+  let editingGymId = null;
+
+  let supabaseClient = null;
+  let saveDebounceTimer = null;
+  let isApplyingRemoteState = false;
+
   function saveState() {
-    if (__baseSaveState) {
-      __baseSaveState();
-    } else {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      showToast('No se pudo guardar en localStorage.', '⚠️');
     }
+
     if (supabaseClient && !isApplyingRemoteState) {
       clearTimeout(saveDebounceTimer);
       setSyncBadge('⏳ Guardando...', 'bg-amber-500/20 text-amber-300 border-amber-400/40');
@@ -129,9 +415,543 @@
     }
   }
 
-  window.addEventListener('load', () => {
+  async function initCloudSync() {
+    if (!window.supabase || !SUPABASE_CONFIG.url || !SUPABASE_CONFIG.anonKey || SUPABASE_CONFIG.anonKey.includes('PEGA_AQUI')) {
+      setSyncBadge('💾 Solo local', 'bg-slate-700/70 text-slate-300 border-slate-500/40');
+      return;
+    }
+
+    try {
+      supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+      setSyncBadge('⏳ Conectando...', 'bg-amber-500/20 text-amber-300 border-amber-400/40');
+
+      const { data, error } = await supabaseClient
+        .from('club_state')
+        .select('data')
+        .eq('id', CLUB_ROW_ID)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (data && data.data) {
+        isApplyingRemoteState = true;
+        state = { ...JSON.parse(JSON.stringify(DEFAULT_DATA)), ...data.data };
+        if (!state.callups) state.callups = {};
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        isApplyingRemoteState = false;
+        renderAll();
+      } else {
+        await supabaseClient
+          .from('club_state')
+          .upsert({ id: CLUB_ROW_ID, data: state, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+      }
+
+      setSyncBadge('☁️ En vivo', 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40');
+
+      supabaseClient
+        .channel('club_state_realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'club_state', filter: `id=eq.${CLUB_ROW_ID}` }, (payload) => {
+          const remoteData = payload.new?.data;
+          if (!remoteData) return;
+          isApplyingRemoteState = true;
+          state = { ...JSON.parse(JSON.stringify(DEFAULT_DATA)), ...remoteData };
+          if (!state.callups) state.callups = {};
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          isApplyingRemoteState = false;
+          renderAll();
+          setSyncBadge('☁️ En vivo', 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40');
+        })
+        .subscribe();
+    } catch (err) {
+      console.error('Error iniciando Supabase:', err);
+      setSyncBadge('⚠️ Sin nube', 'bg-rose-500/20 text-rose-300 border-rose-400/40');
+    }
+  }
+
+  function isCoach() { return !!unlockedCats[currentCatId]; }
+  function getCat(catId = currentCatId) { return state.categories.find(c => c.id === catId); }
+  function getPlayersByCat(catId = currentCatId, onlyActive = false) {
+    return state.players.filter(p => p.catId === catId && (!onlyActive || p.active));
+  }
+
+  function isGateUnlocked() {
+    try {
+      const expected = (state.settings?.clubAccessKey || 'club2026').trim();
+      return sessionStorage.getItem(GATE_SESSION_KEY) === expected;
+    } catch (e) { return false; }
+  }
+
+  function checkClubGate() {
+    const modal = document.getElementById('gateModal');
+    if (!modal) return;
+    if (isGateUnlocked()) {
+      modal.classList.remove('open');
+    } else {
+      const input = document.getElementById('gateKeyInput');
+      const err = document.getElementById('gateError');
+      if (input) input.value = '';
+      if (err) err.textContent = '';
+      modal.classList.add('open');
+      setTimeout(() => input && input.focus(), 50);
+    }
+  }
+
+  function submitClubGate() {
+    const input = document.getElementById('gateKeyInput');
+    const err = document.getElementById('gateError');
+    const entered = (input?.value || '').trim();
+    const expected = (state.settings?.clubAccessKey || 'club2026').trim();
+    if (entered && entered === expected) {
+      try { sessionStorage.setItem(GATE_SESSION_KEY, expected); } catch (e) {}
+      if (err) err.textContent = '';
+      closeModal('gateModal');
+      showToast('Bienvenida al club', '🔓');
+      renderAll();
+    } else if (err) {
+      err.textContent = 'Contraseña incorrecta.';
+    }
+  }
+
+  function lockClubGate() {
+    try { sessionStorage.removeItem(GATE_SESSION_KEY); } catch (e) {}
+    unlockedCats = {};
+    renderAll();
+    checkClubGate();
+  }
+
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  function openAuthModal() {
+    const catSel = document.getElementById('authCatSelect');
+    catSel.innerHTML = state.categories.map(c =>
+      `<option value="${c.id}" ${c.id === currentCatId ? 'selected' : ''}>${c.name} — ${c.coachName || 'Titular'}</option>`
+    ).join('');
+    document.getElementById('coachKeyInput').value = '';
+    document.getElementById('authError').textContent = '';
+    document.getElementById('authModal').classList.add('open');
+  }
+
+  function submitCoachAuth() {
+    const targetCatId = document.getElementById('authCatSelect').value;
+    const val = document.getElementById('coachKeyInput').value.trim();
+    const cat = getCat(targetCatId);
+    if (cat && val === cat.key) {
+      currentCatId = targetCatId;
+      unlockedCats[targetCatId] = true;
+      closeModal('authModal');
+      showToast(`Modo Entrenador activado para ${cat.name}`, '🔓');
+      renderAll();
+    } else {
+      document.getElementById('authError').textContent = 'Clave incorrecta.';
+    }
+  }
+
+  function getPlayerStats(playerId, monthFilter = null) {
+    const counts = { P:0, A:0, R:0, PE:0, L:0 };
+    const history = [];
+    let total = 0, weighted = 0;
+    Object.entries(state.attendance).forEach(([k, map]) => {
+      const [, date] = k.split('|');
+      if (monthFilter && !date.startsWith(monthFilter)) return;
+      const st = map[playerId];
+      if (st && STATUS_META[st]) {
+        counts[st]++;
+        total++;
+        weighted += STATUS_META[st].weight;
+        history.push({ date, st });
+      }
+    });
+    history.sort((a, b) => b.date.localeCompare(a.date));
+    const pct = total ? Math.round((weighted / total) * 100) : 0;
+    const recent14 = daysAgoISO(14);
+    const absences14 = history.filter(h => h.date >= recent14 && h.st === 'A').length;
+    return { counts, total, pct, emoji: getEmojiForPct(pct), history, absences14 };
+  }
+
+  function applyTheme() {
+    const s = state.settings || {};
+    const cat = getCat();
+    document.documentElement.style.setProperty('--accent', s.accentColor || '#f97316');
+    document.getElementById('clubTitle').textContent = s.clubName || 'Handball Club';
+    document.getElementById('clubSubtitle').textContent = s.subtitle || '';
+    document.getElementById('welcomeBanner').textContent = s.welcome || '';
+    const logoEl = document.getElementById('headerLogo');
+    logoEl.innerHTML = s.logoUrl
+      ? `<img src="${s.logoUrl}" alt="Logo" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='🤾‍♀️'">`
+      : '🤾‍♀️';
+    const activeBg = (cat && cat.bgUrl) ? cat.bgUrl : s.bgUrl;
+    document.body.style.backgroundImage = activeBg ? `url('${activeBg}')` : 'none';
+  }
+
+  function renderHeader() {
+    const sel = document.getElementById('categorySelect');
+    sel.innerHTML = state.categories.map(c =>
+      `<option value="${c.id}" ${c.id === currentCatId ? 'selected' : ''}>${c.name}</option>`
+    ).join('');
+    sel.onchange = e => {
+      currentCatId = e.target.value;
+      if (!isCoach() && COACH_ONLY_TABS.has(currentTab)) currentTab = 'general';
+      renderAll();
+    };
+
+    const badge = document.getElementById('roleBadge');
+    const authBtn = document.getElementById('authBtn');
+    const cat = getCat();
+
+    if (isCoach()) {
+      badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+      badge.textContent = `Modo Entrenador: ${cat?.coachName || 'Titular'}`;
+      authBtn.textContent = '🔓 Salir';
+      authBtn.onclick = () => { delete unlockedCats[currentCatId]; renderAll(); };
+    } else {
+      badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-500/20 text-blue-300 border border-blue-400/40';
+      badge.textContent = 'Vista Jugadora / Pública';
+      authBtn.textContent = '🔐 Modo Entrenador';
+      authBtn.onclick = openAuthModal;
+    }
+  }
+
+  function renderAll() {
+    if (!isCoach() && COACH_ONLY_TABS.has(currentTab)) currentTab = 'general';
+    applyTheme();
+    renderHeader();
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      const isCoachTab = btn.classList.contains('coach-only');
+      btn.style.display = isCoachTab && !isCoach() ? 'none' : 'inline-flex';
+      if (btn.dataset.tab === currentTab) {
+        btn.style.backgroundColor = state.settings.accentColor || '#f97316';
+        btn.style.borderColor = state.settings.accentColor || '#f97316';
+        btn.style.color = '#ffffff';
+      } else {
+        btn.style.backgroundColor = '';
+        btn.style.borderColor = '';
+        btn.style.color = '';
+      }
+      btn.onclick = () => {
+        if (COACH_ONLY_TABS.has(btn.dataset.tab) && !isCoach()) { openAuthModal(); return; }
+        currentTab = btn.dataset.tab;
+        renderAll();
+      };
+    });
+
+    const el = document.getElementById('tabContent');
+    if (currentTab === 'general') renderGeneral(el);
+    else if (currentTab === 'asistencia') renderAsistencia(el);
+    else if (currentTab === 'top5') renderTop5(el);
+    else if (currentTab === 'fisico') renderFisico(el);
+    else if (currentTab === 'convocatoria') renderConvocatoria(el);
+    else if (currentTab === 'partidos') renderPartidos(el);
+    else if (currentTab === 'mensajes') renderMensajes(el);
+    else if (currentTab === 'plantel') renderPlantel(el);
+    else if (currentTab === 'alertas') renderAlertas(el);
+    else if (currentTab === 'personalizar') renderPersonalizar(el);
+  }
+
+  function renderGeneral(el) {
+    const totalActive = state.players.filter(p => p.active).length;
+    el.innerHTML = `
+      <div class="card">
+        <h2 class="text-base sm:text-lg font-extrabold mb-3">📊 Resumen General del Club</h2>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+          <div class="card-inner text-center"><div class="text-2xl font-black accent-text">${state.categories.length}</div><div class="text-xs text-slate-400">Categorías</div></div>
+          <div class="card-inner text-center"><div class="text-2xl font-black accent-text">${totalActive}</div><div class="text-xs text-slate-400">Jugadoras Activas</div></div>
+          <div class="card-inner text-center"><div class="text-2xl font-black accent-text">${state.matches.length}</div><div class="text-xs text-slate-400">Partidos Cargados</div></div>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        ${state.categories.map(c => {
+          const players = getPlayersByCat(c.id, true);
+          const avgPct = players.length ? Math.round(players.reduce((a,p) => a + getPlayerStats(p.id).pct, 0) / players.length) : 0;
+          return `
+            <div class="card mb-0">
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div><h3 class="font-extrabold text-base">${c.name}</h3><div class="text-xs text-slate-400">Entrenador: ${c.coachName || 'Titular'}</div></div>
+                <button type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-white" onclick="currentCatId='${c.id}';currentTab='asistencia';renderAll();">Ver →</button>
+              </div>
+              <div class="flex justify-between text-xs mb-1.5"><span>Asistencia promedio</span><b>${avgPct}% ${getEmojiForPct(avgPct)}</b></div>
+              <div class="bar-bg"><div class="bar-fill" style="width:${avgPct}%"></div></div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function renderAsistencia(el) {
+    const players = getPlayersByCat(currentCatId, true);
+    const key = `${currentCatId}|${selectedDate}`;
+    const dayMap = state.attendance[key] || {};
+    el.innerHTML = `
+      <div class="card">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 class="text-base sm:text-lg font-extrabold">📋 Asistencia — ${getCat()?.name}</h2>
+          <div class="flex items-center gap-2">
+            <input type="date" value="${selectedDate}" onchange="selectedDate=this.value;renderAll();" />
+            ${isCoach() ? `<button type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950" onclick="markAllPresent()">✅ Todas Presentes</button>` : ''}
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead><tr class="border-b border-slate-700 text-xs text-slate-400"><th class="py-2 pr-3">Jugadora</th><th class="py-2 pr-3">%</th><th class="py-2">Estado</th></tr></thead>
+            <tbody>
+              ${players.map(p => {
+                const st = getPlayerStats(p.id);
+                const cur = dayMap[p.id] || '';
+                return `
+                  <tr class="border-b border-slate-700/60">
+                    <td class="py-2.5 pr-3 font-semibold">${p.name}</td>
+                    <td class="py-2.5 pr-3 text-xs">${st.pct}% ${st.emoji}</td>
+                    <td class="py-2.5">
+                      <div class="flex flex-wrap gap-1">
+                        ${Object.entries(STATUS_META).map(([code, meta]) => `
+                          <button type="button" class="st-btn ${cur === code ? 'active-' + code : ''}" ${isCoach() ? `onclick="setAttendance('${p.id}','${code}')"` : 'disabled'}>${meta.short}</button>
+                        `).join('')}
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  function setAttendance(playerId, code) {
+    if (!isCoach()) return;
+    const key = `${currentCatId}|${selectedDate}`;
+    if (!state.attendance[key]) state.attendance[key] = {};
+    state.attendance[key][playerId] = code;
+    saveState();
+    renderAll();
+  }
+
+  function markAllPresent() {
+    if (!isCoach()) return;
+    const key = `${currentCatId}|${selectedDate}`;
+    if (!state.attendance[key]) state.attendance[key] = {};
+    getPlayersByCat(currentCatId, true).forEach(p => state.attendance[key][p.id] = 'P');
+    saveState();
+    showToast('Todas marcadas como Presente');
+    renderAll();
+  }
+
+  function renderTop5(el) {
+    const ranked = getPlayersByCat(currentCatId, true)
+      .map(p => ({ p, st: getPlayerStats(p.id, selectedMonth) }))
+      .sort((a, b) => b.st.pct - a.st.pct)
+      .slice(0, 5);
+    el.innerHTML = `
+      <div class="card">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 class="text-base sm:text-lg font-extrabold">🏆 Top 5 Mensual — ${getCat()?.name}</h2>
+          <input type="month" value="${selectedMonth}" onchange="selectedMonth=this.value;renderAll();" />
+        </div>
+        <div class="space-y-2.5">
+          ${ranked.map((item, idx) => `
+            <div class="card-inner flex items-center justify-between">
+              <div class="font-bold text-sm">${idx + 1}° ${item.p.name}</div>
+              <div class="font-extrabold text-sm">${item.st.pct}% ${item.st.emoji}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderFisico(el) {
+    const players = getPlayersByCat(currentCatId, true);
+    const logs = state.gymLogs.filter(g => g.catId === currentCatId).sort((a,b) => b.date.localeCompare(a.date));
+    el.innerHTML = `
+      <div class="card">
+        <h3 class="font-extrabold text-base mb-3">💪 Cargar Gym — ${getCat()?.name}</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3">
+          <select id="gymPlayer">${players.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}</select>
+          <input type="date" id="gymDate" value="${todayISO()}" />
+          <input type="text" id="gymNote" placeholder="Nota / RPE (ej: RPE 7)" />
+        </div>
+        <button type="button" class="accent-bg text-white font-bold text-xs px-4 py-2 rounded-xl" onclick="addGym()">Guardar</button>
+      </div>
+      <div class="card">
+        <h3 class="font-extrabold text-base mb-3">Historial</h3>
+        ${logs.map(g => {
+          const p = state.players.find(x => x.id === g.playerId);
+          return `<div class="card-inner mb-2 text-xs flex justify-between"><span><b>${p?.name || 'Jugadora'}</b> — ${g.note || 'Sesión'}</span><span class="text-slate-400">${g.date}</span></div>`;
+        }).join('') || '<p class="text-xs text-slate-400">Sin registros.</p>'}
+      </div>
+    `;
+  }
+
+  function addGym() {
+    const playerId = document.getElementById('gymPlayer').value;
+    const date = document.getElementById('gymDate').value;
+    const note = document.getElementById('gymNote').value.trim();
+    if (!playerId || !date) return;
+    state.gymLogs.push({ id: 'g_' + Date.now(), catId: currentCatId, playerId, date, note });
+    saveState();
+    showToast('Gym guardado');
+    renderAll();
+  }
+
+  function renderConvocatoria(el) {
+    const callup = state.callups[currentCatId] || { rival: '', date: '', playerIds: [] };
+    const players = getPlayersByCat(currentCatId, true);
+    const set = new Set(callup.playerIds || []);
+    el.innerHTML = `
+      <div class="card">
+        <h2 class="text-base sm:text-lg font-extrabold mb-3">📣 Convocatoria — ${getCat()?.name}</h2>
+        <p class="text-xs text-slate-300 mb-3">Rival: <b>${callup.rival || 'A confirmar'}</b> · Fecha: <b>${callup.date || '-'}</b></p>
+        <div class="flex flex-wrap gap-2 mb-4">
+          ${players.filter(p => set.has(p.id)).map(p => `<span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300">${p.name}</span>`).join('') || '<span class="text-xs text-slate-400">Sin convocadas.</span>'}
+        </div>
+        ${isCoach() ? `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
+            <input id="calRival" value="${callup.rival || ''}" placeholder="Rival" />
+            <input type="date" id="calDate" value="${callup.date || todayISO()}" />
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3">
+            ${players.map(p => `<label class="card-inner flex items-center gap-2 text-xs"><input type="checkbox" class="cal-check" value="${p.id}" ${set.has(p.id) ? 'checked' : ''}/>${p.name}</label>`).join('')}
+          </div>
+          <button type="button" class="accent-bg text-white font-bold text-xs px-4 py-2 rounded-xl" onclick="saveCallup()">Guardar Convocatoria</button>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  function saveCallup() {
+    if (!isCoach()) return;
+    const playerIds = Array.from(document.querySelectorAll('.cal-check:checked')).map(cb => cb.value);
+    state.callups[currentCatId] = {
+      rival: document.getElementById('calRival').value.trim(),
+      date: document.getElementById('calDate').value,
+      playerIds
+    };
+    saveState();
+    showToast('Convocatoria guardada');
+    renderAll();
+  }
+
+  function renderPartidos(el) {
+    const matches = state.matches.filter(m => m.catId === currentCatId);
+    el.innerHTML = `
+      ${isCoach() ? `
+        <div class="card">
+          <h3 class="font-extrabold text-base mb-3">➕ Cargar Partido</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
+            <input id="mRival" placeholder="Rival" />
+            <input type="date" id="mDate" value="${todayISO()}" />
+            <input id="mScore" placeholder="Resultado (ej: 25-22)" />
+          </div>
+          <button type="button" class="accent-bg text-white font-bold text-xs px-4 py-2 rounded-xl" onclick="addMatch()">Guardar</button>
+        </div>
+      ` : ''}
+      <div class="space-y-2">
+        ${matches.map(m => `<div class="card-inner flex justify-between text-sm"><b>vs ${m.rival}</b><span>${m.score || 'Por jugar'} · ${m.date}</span></div>`).join('') || '<div class="card text-xs text-slate-400">Sin partidos.</div>'}
+      </div>
+    `;
+  }
+
+  function addMatch() {
+    if (!isCoach()) return;
+    const rival = document.getElementById('mRival').value.trim();
+    if (!rival) return;
+    state.matches.push({ id: 'm_' + Date.now(), catId: currentCatId, rival, date: document.getElementById('mDate').value, score: document.getElementById('mScore').value.trim() });
+    saveState();
+    showToast('Partido guardado');
+    renderAll();
+  }
+
+  function renderMensajes(el) {
+    const msgs = state.messages.filter(m => m.catId === currentCatId);
+    el.innerHTML = `
+      <div class="card">
+        <h3 class="font-extrabold text-base mb-3">💬 Mensaje Privado al Entrenador</h3>
+        <textarea id="msgText" rows="2" class="w-full mb-2" placeholder="Escribí tu mensaje..."></textarea>
+        <button type="button" class="accent-bg text-white font-bold text-xs px-4 py-2 rounded-xl" onclick="sendMessage()">Enviar</button>
+      </div>
+      <div class="card">
+        <h3 class="font-extrabold text-base mb-2">🔒 Bandeja Privada</h3>
+        ${isCoach() ? msgs.map(m => `<div class="card-inner mb-2 text-xs">${m.text} <span class="text-slate-400">(${m.date})</span></div>`).join('') || '<p class="text-xs text-slate-400">Sin mensajes.</p>' : '<p class="text-xs text-slate-400">Activá Modo Entrenador para leer.</p>'}
+      </div>
+    `;
+  }
+
+  function sendMessage() {
+    const text = document.getElementById('msgText').value.trim();
+    if (!text) return;
+    state.messages.push({ id: 'msg_' + Date.now(), catId: currentCatId, date: todayISO(), text });
+    saveState();
+    showToast('Mensaje enviado');
+    renderAll();
+  }
+
+  function renderPlantel(el) {
+    const players = getPlayersByCat(currentCatId, false);
+    el.innerHTML = `
+      <div class="card">
+        <h3 class="font-extrabold text-base mb-3">👥 Plantel — ${getCat()?.name}</h3>
+        ${isCoach() ? `
+          <div class="flex gap-2 mb-3">
+            <input id="newPlayerName" class="flex-1" placeholder="Nombre y Apellido" />
+            <button type="button" class="accent-bg text-white font-bold text-xs px-4 py-2 rounded-xl" onclick="addPlayer()">Agregar</button>
+          </div>
+        ` : ''}
+        <div class="space-y-2">
+          ${players.map(p => `<div class="card-inner flex justify-between text-sm"><span>${p.name}</span><span class="text-xs text-slate-400">${p.active ? 'Activa' : 'Baja'}</span></div>`).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function addPlayer() {
+    if (!isCoach()) return;
+    const name = document.getElementById('newPlayerName').value.trim();
+    if (!name) return;
+    state.players.push({ id: 'p_' + Date.now(), catId: currentCatId, name, active: true });
+    saveState();
+    showToast('Jugadora agregada');
+    renderAll();
+  }
+
+  function renderAlertas(el) {
+    const flagged = getPlayersByCat(currentCatId, true).filter(p => getPlayerStats(p.id).absences14 > 3);
+    el.innerHTML = `<div class="card"><h3 class="font-extrabold text-base mb-2">📧 Alertas (&gt;3 faltas / 14d)</h3>${flagged.length ? flagged.map(p => `<div class="card-inner mb-2 text-xs">${p.name}</div>`).join('') : '<p class="text-xs text-emerald-300">Sin alertas.</p>'}</div>`;
+  }
+
+  function renderPersonalizar(el) {
+    const s = state.settings;
+    el.innerHTML = `
+      <div class="card">
+        <h3 class="font-extrabold text-base mb-3">🎨 Personalizar</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+          <input id="setClub" value="${s.clubName}" placeholder="Nombre del club" />
+          <input id="setClubKey" value="${s.clubAccessKey || 'club2026'}" placeholder="Clave general" />
+          <input id="setColor" type="color" value="${s.accentColor || '#f97316'}" class="h-10 p-1 w-full" />
+          <input id="setLogo" value="${s.logoUrl || ''}" placeholder="URL logo" />
+        </div>
+        <button type="button" class="accent-bg text-white font-bold text-xs px-4 py-2 rounded-xl" onclick="saveSettings()">Guardar Cambios</button>
+      </div>
+    `;
+  }
+
+  function saveSettings() {
+    if (!isCoach()) return;
+    state.settings.clubName = document.getElementById('setClub').value.trim() || 'Handball Club';
+    state.settings.clubAccessKey = document.getElementById('setClubKey').value.trim() || 'club2026';
+    state.settings.accentColor = document.getElementById('setColor').value;
+    state.settings.logoUrl = document.getElementById('setLogo').value.trim();
+    saveState();
+    showToast('Configuración guardada');
+    renderAll();
+  }
+
+  window.onload = function () {
+    renderAll();
+    checkClubGate();
     initCloudSync();
-  });
+  };
 </script>
 </body>
 </html>
