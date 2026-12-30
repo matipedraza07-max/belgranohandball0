@@ -853,6 +853,18 @@
     `;
   }
 
+  function setAttendance(playerId, code) {
+    if (!isCoach()) {
+      openAuthModal();
+      return;
+    }
+    const key = `${currentCatId}|${selectedDate}`;
+    if (!state.attendance[key]) state.attendance[key] = {};
+    state.attendance[key][playerId] = code;
+    saveState();
+    renderAll();
+  }
+
   function startEditGym(id) {
     editingGymId = id;
     renderAll();
@@ -910,6 +922,9 @@
     showToast('Todas marcadas como Presente');
     renderAll();
   }
+
+  window.setAttendance = setAttendance;
+  window.markAllPresent = markAllPresent;
 
   function renderTop5(el) {
     const ranked = getPlayersByCat(currentCatId, true)
